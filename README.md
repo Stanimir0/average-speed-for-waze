@@ -15,8 +15,11 @@ Not affiliated with or endorsed by Waze.
 
 ## Install the APK
 
-No APK is stored in this repository. Build one as described under "Build from source" (the output is
-`app-debug.apk`); it is referred to below as `AverageSpeedCompanion-1.1.0-debug.apk`.
+**[Download AverageSpeedCompanion-1.1.0.apk](https://github.com/Stanimir0/average-speed-for-waze/releases/download/v1.1.0/AverageSpeedCompanion-1.1.0.apk)**
+([release notes](https://github.com/Stanimir0/average-speed-for-waze/releases/tag/v1.1.0))
+
+It is a test build (a debug build, not a store release). You can also build it yourself, see
+"Build from source".
 
 **Without a computer:** copy the file to the phone, open it in the Files app, and allow
 "Install unknown apps" for that app when Android asks.
@@ -24,7 +27,7 @@ No APK is stored in this repository. Build one as described under "Build from so
 **With a computer:** turn on Developer options > USB debugging on the phone, connect it, then:
 
 ```
-adb install -r AverageSpeedCompanion-1.1.0-debug.apk
+adb install -r AverageSpeedCompanion-1.1.0.apk
 ```
 
 The debug build is signed with the build computer's debug key. A build signed on another
