@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Average Speed Companion</string>
+    <string name="unofficial">Unofficial companion app. Not affiliated with or endorsed by Waze.</string>
+
+    <string name="unit_kmh">km/h</string>
+    <string name="speed_value">%1$s km/h</string>
+    <string name="label_with_unit" translatable="false">%1$s (%2$s)</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="widget_title_total">AVG · TOTAL</string>
+    <string name="widget_title_moving">AVG · MOVING</string>
+
+    <string name="state_stopped">Stopped</string>
+    <string name="state_waiting_fix">Waiting for GPS fix</string>
+    <string name="state_waiting_movement">Waiting for movement</string>
+    <string name="state_tracking">Tracking</string>
+    <string name="state_gps_unavailable">GPS signal weak or lost. Average is paused.</string>
+    <string name="state_location_off">Location is turned off. Average is paused.</string>
+    <string name="indicator_waiting_fix">GPS…</string>
+    <string name="indicator_waiting_movement">waiting</string>
+    <string name="indicator_no_gps">GPS paused</string>
+
+    <string name="channel_tracking">Speed tracking</string>
+    <string name="notification_title">Average speed tracking</string>
+    <string name="notification_text">%1$s km/h · %2$s</string>
+
+    <string name="action_start">Start tracking</string>
+    <string name="action_start_waze">Start &amp; open Waze</string>
+    <string name="action_open_waze">Open Waze</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_auto">Auto</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_reset_confirm">Yes, reset</string>
+    <string name="action_lock">Lock</string>
+    <string name="action_unlock">Unlock</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_grant">Allow</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_ok">OK</string>
+
+    <string name="reset_question">Reset all totals?</string>
+    <string name="reset_explanation">Distance, both durations and both averages return to zero. Settings are kept. This cannot be undone.</string>
+    <string name="reset_done">Totals reset</string>
+    <string name="reset_failed">The reset could not be saved. Check free storage and reset again.</string>
+
+    <string name="section_dashboard">Measured so far</string>
+    <string name="section_controls">Controls</string>
+    <string name="section_access">Permissions and access</string>
+    <string name="section_settings">Settings</string>
+
+    <string name="label_total_average">Total average</string>
+    <string name="label_moving_average">Moving average</string>
+    <string name="label_distance">Distance</string>
+    <string name="label_total_time">Total time</string>
+    <string name="label_moving_time">Moving time</string>
+
+    <string name="mode_total">Total</string>
+    <string name="mode_moving">Moving</string>
+    <string name="mode_explanation">Total includes stops made while tracking is on, so parking with tracking still running lowers it. Press Stop when your trip ends, or use Moving. Trips are not detected automatically.</string>
+
+    <string name="warning_coverage">Partial GPS coverage: some of the trip was not measured. These figures describe only the measured part.</string>
+    <string name="warning_interrupted">Tracking was interrupted (the app or phone stopped it). Totals were restored from the last checkpoint. Press Start to continue.</string>
+    <string name="warning_corrupted">Saved statistics could not be read. A copy of the damaged file was kept. Press Reset to start again from zero.</string>
+    <string name="warning_save_failed">Saving failed. Check free storage space.</string>
+
+    <string name="problem_no_location">Precise location permission is required.</string>
+    <string name="problem_approximate">Only approximate location is allowed. Accurate speed measurement needs precise location.</string>
+    <string name="problem_location_off">Turn on location on this phone first.</string>
+    <string name="problem_no_play">Google Play services is unavailable. This version needs it for location.</string>
+    <string name="problem_updates_failed">Android could not deliver location updates. Tracking stopped.</string>
+    <string name="problem_start_failed">Android did not allow tracking to start. Open the app and try again.</string>
+
+    <string name="access_location">Precise location</string>
+    <string name="access_location_why">Needed to measure speed. Used only while tracking is on.</string>
+    <string name="access_overlay">Display over other apps</string>
+    <string name="access_overlay_why">Needed for the floating widget. Tracking works without it.</string>
+    <string name="access_notifications">Notifications</string>
+    <string name="access_notifications_why">Gives Show, Reset and Stop buttons while driving.</string>
+    <string name="access_notifications_off">Notifications are off: Android still runs the tracking service, but its buttons may be hidden. Use the controls in this screen.</string>
+    <string name="access_usage">Usage access</string>
+    <string name="access_usage_why">Needed for the widget to appear by itself when Waze is on screen. The app only checks whether Waze is in front and stores nothing about other apps.</string>
+    <string name="access_granted">✓ Allowed</string>
+    <string name="access_missing">✗ Not allowed</string>
+    <string name="waze_missing">Waze is not installed. Tracking and the widget still work.</string>
+    <string name="waze_open_failed">No app can open the Waze link.</string>
+
+    <string name="setting_auto_show">Show widget automatically over Waze</string>
+    <string name="setting_auto_unavailable">Automatic mode needs Usage access.</string>
+    <string name="setting_mode">Average shown</string>
+    <string name="setting_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="setting_size">Widget size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="setting_opacity">Widget opacity: %1$d%%</string>
+    <string name="setting_locked">Lock widget position</string>
+    <string name="setting_restore_position">Restore default position</string>
+    <string name="position_restored">Default position restored</string>
+    <string name="setting_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_bulgarian" translatable="false">Български</string>
+
+    <string name="widget_help">Tap the widget to shrink it to a small icon; tap the icon to open it again. Drag either one to move it. Press and hold the widget for its menu.</string>
+
+    <string name="onboarding_title">Before you start</string>
+    <string name="onboarding_text">This app measures your average speed with this phone\'s own GPS. It does not modify Waze or read anything from it.\n\nSet up once: allow precise location, \"Display over other apps\" and Usage access (it only checks whether Waze is on screen), then press Start. Tracking continues in the background, using GPS and battery, until you press Stop or restart the phone. The widget appears by itself whenever Waze is on screen.\n\nYour data stays on this phone: only distance and time totals are saved, never your route. Nothing is sent anywhere.\n\nSet things up while parked. Readings can be wrong when GPS is weak and are not proof of legal speed.</string>
+
+    <string name="activation_hint">Press Start once. Tracking and GPS then stay on, also when Waze and this app are closed, until you press Stop or restart the phone. Stop it when you finish driving to save battery. If the phone closes the app in the background, set its battery use to Unrestricted.</string>
+    <string name="warning_no_usage">Usage access is off, so the widget cannot appear by itself over Waze. Allow it below. Until then, use Show and Hide.</string>
+    <string name="warning_no_overlay">\"Display over other apps\" is off, so no widget can be shown. Allow it below.</string>
+    <string name="widget_follows_waze">The widget appears when Waze is on screen.</string>
+    <string name="notification_no_usage">No usage access</string>
+    <string name="stopped_title">Speed tracking stopped</string>
+    <string name="stopped_text">Android closed the app, so nothing is being measured. Tap, then press Start.</string>
+</resources>

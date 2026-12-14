@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.jks
+*.keystore
+# Raw logs name the build PC and its user; APKs are build outputs.
+docs/results/
+dist/
+*.iml
+.idea/

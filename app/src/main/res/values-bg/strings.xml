@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Средна скорост</string>
+    <string name="unofficial">Неофициално приложение спътник. Не е свързано с Waze и не е одобрено от Waze.</string>
+
+    <string name="unit_kmh">км/ч</string>
+    <string name="speed_value">%1$s км/ч</string>
+    <string name="distance_km">%1$s км</string>
+    <string name="widget_title_total">СРЕДНА · ОБЩА</string>
+    <string name="widget_title_moving">СР. · В ДВИЖЕНИЕ</string>
+
+    <string name="state_stopped">Спряно</string>
+    <string name="state_waiting_fix">Изчакване на GPS сигнал</string>
+    <string name="state_waiting_movement">Изчакване на движение</string>
+    <string name="state_tracking">Измерване</string>
+    <string name="state_gps_unavailable">Слаб или изгубен GPS сигнал. Средната е на пауза.</string>
+    <string name="state_location_off">Местоположението е изключено. Средната е на пауза.</string>
+    <string name="indicator_waiting_fix">GPS…</string>
+    <string name="indicator_waiting_movement">изчакване</string>
+    <string name="indicator_no_gps">GPS пауза</string>
+
+    <string name="channel_tracking">Измерване на скоростта</string>
+    <string name="notification_title">Измерване на средна скорост</string>
+    <string name="notification_text">%1$s км/ч · %2$s</string>
+
+    <string name="action_start">Старт на измерването</string>
+    <string name="action_start_waze">Старт и отваряне на Waze</string>
+    <string name="action_open_waze">Отвори Waze</string>
+    <string name="action_stop">Стоп</string>
+    <string name="action_show">Покажи</string>
+    <string name="action_hide">Скрий</string>
+    <string name="action_auto">Авто</string>
+    <string name="action_reset">Нулирай</string>
+    <string name="action_reset_confirm">Да, нулирай</string>
+    <string name="action_lock">Заключи</string>
+    <string name="action_unlock">Отключи</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_grant">Разреши</string>
+    <string name="action_open_settings">Отвори настройките</string>
+    <string name="action_ok">Добре</string>
+
+    <string name="reset_question">Да се нулират ли всички данни?</string>
+    <string name="reset_explanation">Разстоянието, двете времена и двете средни скорости стават нула. Настройките се запазват. Действието не може да се отмени.</string>
+    <string name="reset_done">Данните са нулирани</string>
+    <string name="reset_failed">Нулирането не беше записано. Проверете свободното място и опитайте пак.</string>
+
+    <string name="section_dashboard">Измерено досега</string>
+    <string name="section_controls">Управление</string>
+    <string name="section_access">Разрешения и достъп</string>
+    <string name="section_settings">Настройки</string>
+
+    <string name="label_total_average">Обща средна</string>
+    <string name="label_moving_average">Средна в движение</string>
+    <string name="label_distance">Разстояние</string>
+    <string name="label_total_time">Общо време</string>
+    <string name="label_moving_time">Време в движение</string>
+
+    <string name="mode_total">Обща</string>
+    <string name="mode_moving">В движение</string>
+    <string name="mode_explanation">Общата средна включва спиранията, докато измерването е пуснато, затова паркиране без „Стоп“ я намалява. Натиснете „Стоп“ в края на пътуването или изберете „В движение“. Пътуванията не се разпознават автоматично.</string>
+
+    <string name="warning_coverage">Частично GPS покритие: част от пътя не е измерена. Стойностите се отнасят само за измерената част.</string>
+    <string name="warning_interrupted">Измерването беше прекъснато (от приложението или телефона). Данните са възстановени от последния запис. Натиснете „Старт“, за да продължите.</string>
+    <string name="warning_corrupted">Записаната статистика не може да бъде прочетена. Копие от повредения файл е запазено. Натиснете „Нулирай“, за да започнете от нула.</string>
+    <string name="warning_save_failed">Записът е неуспешен. Проверете свободното място.</string>
+
+    <string name="problem_no_location">Нужно е разрешение за точно местоположение.</string>
+    <string name="problem_approximate">Разрешено е само приблизително местоположение. За точно измерване на скоростта е нужно точното.</string>
+    <string name="problem_location_off">Първо включете местоположението на телефона.</string>
+    <string name="problem_no_play">Google Play услугите не са налични. Тази версия ги изисква за местоположението.</string>
+    <string name="problem_updates_failed">Android не можа да подаде местоположение. Измерването е спряно.</string>
+    <string name="problem_start_failed">Android не позволи стартиране на измерването. Отворете приложението и опитайте отново.</string>
+
+    <string name="access_location">Точно местоположение</string>
+    <string name="access_location_why">Нужно за измерване на скоростта. Използва се само докато измерването е пуснато.</string>
+    <string name="access_overlay">Показване върху други приложения</string>
+    <string name="access_overlay_why">Нужно за плаващия прозорец. Измерването работи и без него.</string>
+    <string name="access_notifications">Известия</string>
+    <string name="access_notifications_why">Дава бутони „Покажи“, „Нулирай“ и „Стоп“ по време на път.</string>
+    <string name="access_notifications_off">Известията са изключени: измерването продължава, но бутоните може да не се виждат. Използвайте бутоните на този екран.</string>
+    <string name="access_usage">Достъп до данни за употребата</string>
+    <string name="access_usage_why">Нужен е, за да се показва уиджетът сам, когато Waze е на екрана. Приложението проверява само дали Waze е отпред и не записва нищо за други приложения.</string>
+    <string name="access_granted">✓ Разрешено</string>
+    <string name="access_missing">✗ Не е разрешено</string>
+    <string name="waze_missing">Waze не е инсталиран. Измерването и прозорецът пак работят.</string>
+    <string name="waze_open_failed">Никое приложение не може да отвори връзката към Waze.</string>
+
+    <string name="setting_auto_show">Показвай прозореца автоматично върху Waze</string>
+    <string name="setting_auto_unavailable">Автоматичният режим изисква достъп до данни за използване.</string>
+    <string name="setting_mode">Показвана средна</string>
+    <string name="setting_theme">Тема</string>
+    <string name="theme_system">Системна</string>
+    <string name="theme_light">Светла</string>
+    <string name="theme_dark">Тъмна</string>
+    <string name="setting_size">Размер на прозореца</string>
+    <string name="size_small">Малък</string>
+    <string name="size_medium">Среден</string>
+    <string name="size_large">Голям</string>
+    <string name="setting_opacity">Плътност на прозореца: %1$d%%</string>
+    <string name="setting_locked">Заключи позицията на прозореца</string>
+    <string name="setting_restore_position">Възстанови позицията по подразбиране</string>
+    <string name="position_restored">Позицията е възстановена</string>
+    <string name="setting_language">Език</string>
+    <string name="language_system">Системен</string>
+
+    <string name="widget_help">Докоснете уиджета, за да го свиете в малка икона; докоснете иконата, за да го отворите. Плъзнете, за да преместите всеки от тях. Задръжте върху уиджета за менюто му.</string>
+
+    <string name="onboarding_title">Преди да започнете</string>
+    <string name="onboarding_text">Това приложение измерва средната ви скорост с GPS на телефона. То не променя Waze и не чете нищо от него.\n\nНастройва се веднъж: разрешете точно местоположение, \"Показване върху други приложения\" и достъп до данни за употребата (проверява се само дали Waze е на екрана), после натиснете Старт. Измерването продължава на заден план и използва GPS и батерия, докато не натиснете Стоп или не рестартирате телефона. Уиджетът се появява сам, когато Waze е на екрана.\n\nДанните остават на телефона: записват се само общите разстояние и време, никога маршрутът. Нищо не се изпраща.\n\nНастройвайте при спрял автомобил. При слаб GPS показанията може да са грешни и не доказват спазена скорост.</string>
+
+    <string name="activation_hint">Натиснете Старт веднъж. Измерването и GPS остават включени и когато Waze и това приложение са затворени, докато не натиснете Стоп или не рестартирате телефона. Спрете го след края на пътуването, за да пестите батерия. Ако телефонът затваря приложението на заден план, задайте му неограничено използване на батерията.</string>
+    <string name="warning_no_usage">Няма достъп до данни за употребата, затова уиджетът не може да се появява сам върху Waze. Разрешете го по-долу. Дотогава използвайте Покажи и Скрий.</string>
+    <string name="warning_no_overlay">\"Показване върху други приложения\" е изключено и уиджет не може да се покаже. Разрешете го по-долу.</string>
+    <string name="widget_follows_waze">Уиджетът се появява, когато Waze е на екрана.</string>
+    <string name="notification_no_usage">Няма достъп до употребата</string>
+    <string name="stopped_title">Измерването спря</string>
+    <string name="stopped_text">Android затвори приложението и нищо не се измерва. Докоснете и натиснете Старт.</string>
+</resources>
