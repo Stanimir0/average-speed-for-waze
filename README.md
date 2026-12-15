@@ -6,6 +6,12 @@ or read its data.
 Not affiliated with or endorsed by Waze.
 
 - Version 1.1.0, package `com.avgspeed.companion`
+
+> **This branch (`feature/version-1.1-m`) is the personal "M Edition", version 1.1.M**, package
+> `com.avgspeed.companion.m`. It installs next to the standard app and adds an estimated fuel
+> consumption feature. See [docs/M_EDITION.md](docs/M_EDITION.md). The standard 1.1.0 release and
+> the `main` branch are unchanged.
+
 - Android 8.0 (API 26) or newer, with Google Play services
 - English and Bulgarian
 - Offline: no internet permission, no accounts, no route history

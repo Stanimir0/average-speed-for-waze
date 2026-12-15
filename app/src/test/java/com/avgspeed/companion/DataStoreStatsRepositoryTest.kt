@@ -54,6 +54,8 @@ class DataStoreStatsRepositoryTest {
             portraitBubblePosition = NormalizedPosition(1f, 0f),
             landscapeBubblePosition = NormalizedPosition(0.75f, 1f),
             onboardingSeen = true,
+            vehicleMake = "Peugeot", vehicleModel = "504", consumptionLPer100Km = 8.5, fuelPricePerLiter = 1.89,
+            showFuelNow = false, showFuelUsed = false,
         )
         val snapshot = MeasurementSnapshot(totals, sessionActive = true, checkpointWallMillis = 99, revision = 3)
         session {
@@ -64,6 +66,28 @@ class DataStoreStatsRepositoryTest {
         assertEquals(snapshot, loaded.measurement)
         assertEquals(settings, loaded.settings)
         assertFalse(loaded.corrupted)
+    }
+
+    @Test
+    fun `removing the price or the vehicle is stored as removed`() {
+        val full = AppSettings(vehicleMake = "Peugeot", vehicleModel = "504", consumptionLPer100Km = 8.5, fuelPricePerLiter = 2.0)
+        session { it.saveSettings(full) }
+        session { it.saveSettings(full.copy(fuelPricePerLiter = null)) }
+        assertEquals(null, session { it.load() }.settings.fuelPricePerLiter)
+        assertEquals(8.5, session { it.load() }.settings.consumptionLPer100Km!!, 0.0)
+        session { it.saveSettings(full.copy(vehicleMake = "", vehicleModel = "", consumptionLPer100Km = null, fuelPricePerLiter = null)) }
+        val cleared = session { it.load() }.settings
+        assertFalse(cleared.hasVehicle)
+        assertEquals("", cleared.vehicleMake)
+    }
+
+    @Test
+    fun `a settings file without any vehicle loads with fuel off`() {
+        session { it.saveSettings(AppSettings()) }
+        val loaded = session { it.load() }.settings
+        assertFalse(loaded.hasVehicle)
+        assertEquals(null, loaded.fuelPricePerLiter)
+        assertTrue(loaded.showFuel)
     }
 
     @Test

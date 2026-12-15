@@ -5,6 +5,7 @@ import com.avgspeed.companion.data.MeasurementSnapshot
 import com.avgspeed.companion.data.StatsRepository
 import com.avgspeed.companion.data.StoredRecord
 import com.avgspeed.companion.domain.AverageSpeedCalculator
+import com.avgspeed.companion.domain.SpeedSmoother
 import com.avgspeed.companion.domain.LocationSample
 import com.avgspeed.companion.domain.Totals
 import com.avgspeed.companion.domain.TrackingState
@@ -39,6 +40,8 @@ data class TrackingUiState(
     val locationEnabled: Boolean = true,
     val saveFailed: Boolean = false,
     val problem: TrackingProblem? = null,
+    /** Smoothed GPS speed in km/h; null without a live fix. */
+    val liveSpeedKmh: Double? = null,
 )
 
 /**
@@ -50,6 +53,7 @@ class TrackingController(
     private val clock: Clock,
     private val scope: CoroutineScope,
     private val calculator: AverageSpeedCalculator = AverageSpeedCalculator(),
+    private val speedSmoother: SpeedSmoother = SpeedSmoother(),
 ) {
     private val mutableState = MutableStateFlow(TrackingUiState())
     val state: StateFlow<TrackingUiState> = mutableState.asStateFlow()
@@ -108,6 +112,7 @@ class TrackingController(
         val before = calculator.totals
         for (sample in samples.sortedBy { it.elapsedNanos }) {
             calculator.onSample(sample, clock.elapsedNanos())
+            speedSmoother.update(calculator.currentSpeedMps, sample.elapsedNanos)
         }
         if (calculator.totals != before) dirty = true
         publish()
@@ -191,9 +196,12 @@ class TrackingController(
     }
 
     private fun publish() {
+        // No live baseline means no trustworthy speed: never show a stale one.
+        if (calculator.currentSpeedMps == null) speedSmoother.reset()
         mutableState.update {
             it.copy(
                 totals = calculator.totals,
+                liveSpeedKmh = speedSmoother.valueKmh,
                 trackingState = when {
                     !it.active -> TrackingState.STOPPED
                     !it.locationEnabled -> TrackingState.GPS_UNAVAILABLE

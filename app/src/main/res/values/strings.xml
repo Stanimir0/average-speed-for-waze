@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Average Speed Companion</string>
+    <string name="app_name">Waze Average Speed M</string>
     <string name="unofficial">Unofficial companion app. Not affiliated with or endorsed by Waze.</string>
 
     <string name="unit_kmh">km/h</string>
@@ -118,4 +118,40 @@
     <string name="notification_no_usage">No usage access</string>
     <string name="stopped_title">Speed tracking stopped</string>
     <string name="stopped_text">Android closed the app, so nothing is being measured. Tap, then press Start.</string>
+
+    <string name="section_fuel">Vehicle and fuel (estimates)</string>
+    <string name="fuel_intro">Enter your own vehicle and its average consumption. Fuel figures are estimates calculated from GPS distance and speed; nothing is measured from the engine and no OBD2 device is needed. Real consumption depends on the engine, load, traffic, driving style and conditions.</string>
+    <string name="vehicle_make">Make</string>
+    <string name="vehicle_model">Model</string>
+    <string name="vehicle_consumption">Average consumption (L/100 km)</string>
+    <string name="vehicle_price">Fuel price per litre (optional)</string>
+    <string name="vehicle_save">Save vehicle</string>
+    <string name="vehicle_saved">Vehicle saved</string>
+    <string name="vehicle_cleared">Vehicle removed</string>
+    <string name="vehicle_summary">Saved: %1$s, %2$s L/100 km</string>
+    <string name="vehicle_none">No vehicle saved. Fuel figures are hidden.</string>
+    <string name="vehicle_unnamed">Unnamed vehicle</string>
+    <string name="fuel_error_required">Enter a value</string>
+    <string name="fuel_error_number">Enter a number, for example 8.5</string>
+    <string name="fuel_error_positive">Must be greater than zero</string>
+    <string name="fuel_error_too_large">That value is too large</string>
+    <string name="fuel_error_name">Too long or contains invalid characters</string>
+    <string name="fuel_show">Show fuel on the widget</string>
+    <string name="fuel_show_speed">GPS speed</string>
+    <string name="fuel_show_now">Estimated current consumption</string>
+    <string name="fuel_show_average">Average consumption</string>
+    <string name="fuel_show_used">Fuel used and cost</string>
+    <string name="fuel_note_model">“Now” is a rough estimate. It scales your average with one generic speed curve (higher when crawling or going very fast), not with your car\'s real behaviour. It is not shown when standing still, and fuel used counts only distance driven.</string>
+    <string name="fuel_line_speed">%1$s km/h</string>
+    <string name="fuel_line_now">Now ≈ %1$s L/100</string>
+    <string name="fuel_line_average">Avg %1$s L/100</string>
+    <string name="fuel_line_used">Used ≈ %1$s L</string>
+    <string name="fuel_line_used_cost">Used ≈ %1$s L · %2$s</string>
+    <string name="fuel_value_l100">%1$s L/100 km</string>
+    <string name="fuel_value_l">%1$s L</string>
+    <string name="label_speed_now">GPS speed</string>
+    <string name="label_fuel_now">Estimated current consumption</string>
+    <string name="label_fuel_average">Configured average consumption</string>
+    <string name="label_fuel_used">Estimated fuel used</string>
+    <string name="label_fuel_cost">Estimated cost</string>
 </resources>

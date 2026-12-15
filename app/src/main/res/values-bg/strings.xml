@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Средна скорост</string>
+    <string name="app_name">Средна скорост M</string>
     <string name="unofficial">Неофициално приложение спътник. Не е свързано с Waze и не е одобрено от Waze.</string>
 
     <string name="unit_kmh">км/ч</string>
@@ -115,4 +115,40 @@
     <string name="notification_no_usage">Няма достъп до употребата</string>
     <string name="stopped_title">Измерването спря</string>
     <string name="stopped_text">Android затвори приложението и нищо не се измерва. Докоснете и натиснете Старт.</string>
+
+    <string name="section_fuel">Автомобил и гориво (приблизителни стойности)</string>
+    <string name="fuel_intro">Въведете своя автомобил и средния му разход. Данните за горивото са приблизителни, изчислени от GPS разстоянието и скоростта; нищо не се измерва от двигателя и не е нужно OBD2 устройство. Реалният разход зависи от двигателя, товара, трафика, начина на шофиране и условията.</string>
+    <string name="vehicle_make">Марка</string>
+    <string name="vehicle_model">Модел</string>
+    <string name="vehicle_consumption">Среден разход (л/100 км)</string>
+    <string name="vehicle_price">Цена на литър гориво (по избор)</string>
+    <string name="vehicle_save">Запази автомобила</string>
+    <string name="vehicle_saved">Автомобилът е запазен</string>
+    <string name="vehicle_cleared">Автомобилът е премахнат</string>
+    <string name="vehicle_summary">Запазено: %1$s, %2$s л/100 км</string>
+    <string name="vehicle_none">Няма запазен автомобил. Данните за горивото са скрити.</string>
+    <string name="vehicle_unnamed">Автомобил без име</string>
+    <string name="fuel_error_required">Въведете стойност</string>
+    <string name="fuel_error_number">Въведете число, например 8,5</string>
+    <string name="fuel_error_positive">Трябва да е по-голямо от нула</string>
+    <string name="fuel_error_too_large">Стойността е твърде голяма</string>
+    <string name="fuel_error_name">Твърде дълъг текст или невалидни знаци</string>
+    <string name="fuel_show">Показвай горивото в уиджета</string>
+    <string name="fuel_show_speed">GPS скорост</string>
+    <string name="fuel_show_now">Приблизителен текущ разход</string>
+    <string name="fuel_show_average">Среден разход</string>
+    <string name="fuel_show_used">Изразходвано гориво и цена</string>
+    <string name="fuel_note_model">„Сега“ е груба оценка. Тя умножава вашия среден разход по една обща крива на скоростта (по-висок при пълзене или много висока скорост), а не по реалното поведение на колата ви. Не се показва, когато стоите, а изразходваното гориво се смята само за изминатото разстояние.</string>
+    <string name="fuel_line_speed">%1$s км/ч</string>
+    <string name="fuel_line_now">Сега ≈ %1$s л/100</string>
+    <string name="fuel_line_average">Ср. %1$s л/100</string>
+    <string name="fuel_line_used">Изразходвано ≈ %1$s л</string>
+    <string name="fuel_line_used_cost">Изразходвано ≈ %1$s л · %2$s</string>
+    <string name="fuel_value_l100">%1$s л/100 км</string>
+    <string name="fuel_value_l">%1$s л</string>
+    <string name="label_speed_now">GPS скорост</string>
+    <string name="label_fuel_now">Приблизителен текущ разход</string>
+    <string name="label_fuel_average">Зададен среден разход</string>
+    <string name="label_fuel_used">Приблизително изразходвано гориво</string>
+    <string name="label_fuel_cost">Приблизителна цена</string>
 </resources>

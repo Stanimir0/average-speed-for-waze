@@ -52,6 +52,15 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
                 portraitBubblePosition = position(p[BUBBLE_PORTRAIT_X], p[BUBBLE_PORTRAIT_Y]),
                 landscapeBubblePosition = position(p[BUBBLE_LANDSCAPE_X], p[BUBBLE_LANDSCAPE_Y]),
                 onboardingSeen = p[ONBOARDING] ?: false,
+                vehicleMake = p[VEHICLE_MAKE] ?: "",
+                vehicleModel = p[VEHICLE_MODEL] ?: "",
+                consumptionLPer100Km = p[CONSUMPTION]?.takeIf { it.isFinite() && it > 0.0 },
+                fuelPricePerLiter = p[FUEL_PRICE]?.takeIf { it.isFinite() && it > 0.0 },
+                showFuel = p[SHOW_FUEL] ?: true,
+                showFuelSpeed = p[SHOW_FUEL_SPEED] ?: true,
+                showFuelNow = p[SHOW_FUEL_NOW] ?: true,
+                showFuelAverage = p[SHOW_FUEL_AVERAGE] ?: true,
+                showFuelUsed = p[SHOW_FUEL_USED] ?: true,
             ),
             corrupted = p[CORRUPTED] ?: false,
         )
@@ -82,6 +91,15 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
             p[OPACITY] = settings.opacityPercent
             p[LOCKED] = settings.locked
             p[ONBOARDING] = settings.onboardingSeen
+            p[VEHICLE_MAKE] = settings.vehicleMake
+            p[VEHICLE_MODEL] = settings.vehicleModel
+            p.writeNullable(CONSUMPTION, settings.consumptionLPer100Km)
+            p.writeNullable(FUEL_PRICE, settings.fuelPricePerLiter)
+            p[SHOW_FUEL] = settings.showFuel
+            p[SHOW_FUEL_SPEED] = settings.showFuelSpeed
+            p[SHOW_FUEL_NOW] = settings.showFuelNow
+            p[SHOW_FUEL_AVERAGE] = settings.showFuelAverage
+            p[SHOW_FUEL_USED] = settings.showFuelUsed
             p.writePosition(PORTRAIT_X, PORTRAIT_Y, settings.portraitPosition)
             p.writePosition(LANDSCAPE_X, LANDSCAPE_Y, settings.landscapePosition)
             p.writePosition(BUBBLE_PORTRAIT_X, BUBBLE_PORTRAIT_Y, settings.portraitBubblePosition)
@@ -99,6 +117,10 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
         this[INTERRUPTED] = s.interrupted
         this[CHECKPOINT_WALL] = s.checkpointWallMillis
         this[REVISION] = s.revision
+    }
+
+    private fun MutablePreferences.writeNullable(key: Preferences.Key<Double>, value: Double?) {
+        if (value == null) remove(key) else this[key] = value
     }
 
     private fun MutablePreferences.writePosition(
@@ -145,6 +167,15 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
         private val PORTRAIT_Y = floatPreferencesKey("portrait_y")
         private val LANDSCAPE_X = floatPreferencesKey("landscape_x")
         private val LANDSCAPE_Y = floatPreferencesKey("landscape_y")
+        private val VEHICLE_MAKE = stringPreferencesKey("vehicle_make")
+        private val VEHICLE_MODEL = stringPreferencesKey("vehicle_model")
+        private val CONSUMPTION = doublePreferencesKey("consumption_l100")
+        private val FUEL_PRICE = doublePreferencesKey("fuel_price")
+        private val SHOW_FUEL = booleanPreferencesKey("show_fuel")
+        private val SHOW_FUEL_SPEED = booleanPreferencesKey("show_fuel_speed")
+        private val SHOW_FUEL_NOW = booleanPreferencesKey("show_fuel_now")
+        private val SHOW_FUEL_AVERAGE = booleanPreferencesKey("show_fuel_average")
+        private val SHOW_FUEL_USED = booleanPreferencesKey("show_fuel_used")
         private val BUBBLE_PORTRAIT_X = floatPreferencesKey("bubble_portrait_x")
         private val BUBBLE_PORTRAIT_Y = floatPreferencesKey("bubble_portrait_y")
         private val BUBBLE_LANDSCAPE_X = floatPreferencesKey("bubble_landscape_x")

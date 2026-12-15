@@ -25,6 +25,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import com.avgspeed.companion.R
 import com.avgspeed.companion.data.AppSettings
 import com.avgspeed.companion.data.ThemeChoice
@@ -85,6 +86,10 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
     private lateinit var value: TextView
     private lateinit var unit: TextView
     private lateinit var indicator: TextView
+    private lateinit var fuelSpeed: TextView
+    private lateinit var fuelNow: TextView
+    private lateinit var fuelAverage: TextView
+    private lateinit var fuelUsed: TextView
     private lateinit var card: LinearLayout
     private lateinit var panelView: LinearLayout
     private lateinit var bubble: ImageView
@@ -233,6 +238,11 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
         value = label(32f * scale).apply { setTypeface(typeface, Typeface.BOLD) }
         unit = label(11f * scale)
         indicator = label(11f * scale).apply { setTextColor(accentColor) }
+        // Smaller than the main figures so that the widget stays compact.
+        fuelSpeed = label(10.5f * scale)
+        fuelNow = label(10.5f * scale)
+        fuelAverage = label(10.5f * scale)
+        fuelUsed = label(10.5f * scale)
         panelView = LinearLayout(windowContext).apply { orientation = LinearLayout.VERTICAL }
 
         card = LinearLayout(windowContext).apply {
@@ -244,6 +254,7 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
             addView(value)
             addView(unit)
             addView(indicator)
+            for (line in listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed)) addView(line)
             isClickable = true
             // A tap closes an open menu, otherwise it minimizes.
             setOnClickListener { if (panel == Panel.NONE) setMinimized(true) else setPanel(Panel.NONE) }
@@ -293,7 +304,20 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
         val note = Formats.widgetIndicator(s, state)
         indicator.text = note.orEmpty()
         indicator.visibility = if (note == null) View.GONE else View.VISIBLE
-        card.contentDescription = listOfNotNull(title.text, value.text, unit.text, note).joinToString(" ")
+        val fuel = if (state.settings.showFuel) Formats.fuel(state) else null
+        fun line(view: TextView, enabled: Boolean, text: (Formats.Fuel) -> String) {
+            val show = fuel != null && enabled
+            view.text = if (show) text(fuel!!) else ""
+            view.visibility = if (show) View.VISIBLE else View.GONE
+        }
+        line(fuelSpeed, state.settings.showFuelSpeed) { Formats.fuelSpeed(s, it) }
+        line(fuelNow, state.settings.showFuelNow) { Formats.fuelNow(s, it) }
+        line(fuelAverage, state.settings.showFuelAverage) { Formats.fuelAverage(s, it) }
+        line(fuelUsed, state.settings.showFuelUsed) { Formats.fuelUsed(s, it) }
+        val fuelText = listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed).filter { it.isVisible }
+            .map { it.text }
+        card.contentDescription = (listOfNotNull(title.text, value.text, unit.text, note) + fuelText)
+            .joinToString(" ")
         bubble.contentDescription = card.contentDescription
         val alpha = state.settings.opacityPercent / 100f
         val changed = params.alpha != alpha

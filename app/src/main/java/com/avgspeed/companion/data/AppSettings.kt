@@ -21,7 +21,20 @@ data class AppSettings(
     val portraitBubblePosition: NormalizedPosition? = null,
     val landscapeBubblePosition: NormalizedPosition? = null,
     val onboardingSeen: Boolean = false,
+    /** M Edition: the user's own vehicle. Fuel figures need [consumptionLPer100Km]. */
+    val vehicleMake: String = "",
+    val vehicleModel: String = "",
+    val consumptionLPer100Km: Double? = null,
+    val fuelPricePerLiter: Double? = null,
+    /** Which fuel lines the widget shows; the whole block is hidden without a vehicle. */
+    val showFuel: Boolean = true,
+    val showFuelSpeed: Boolean = true,
+    val showFuelNow: Boolean = true,
+    val showFuelAverage: Boolean = true,
+    val showFuelUsed: Boolean = true,
 ) {
+    val hasVehicle: Boolean get() = consumptionLPer100Km != null
+
     companion object {
         const val MIN_OPACITY = 50
         const val MAX_OPACITY = 100

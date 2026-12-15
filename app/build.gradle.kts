@@ -9,11 +9,13 @@ android {
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.avgspeed.companion"
+        // M Edition: a separate app that installs next to the standard one (com.avgspeed.companion).
+        // The code package (namespace above) is unchanged; only the installed identity differs.
+        applicationId = "com.avgspeed.companion.m"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.M"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

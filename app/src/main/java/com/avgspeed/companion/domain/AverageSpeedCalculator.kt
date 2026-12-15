@@ -47,6 +47,13 @@ class AverageSpeedCalculator(
 
     val isMoving: Boolean get() = moving
 
+    /**
+     * The latest speed of the accepted fixes in m/s, from the GPS speed when trustworthy and from
+     * displacement otherwise; null without a live baseline or when neither is reliable.
+     */
+    var currentSpeedMps: Double? = null
+        private set
+
     fun restore(saved: Totals) {
         totals = saved.sanitized()
     }
@@ -127,7 +134,9 @@ class AverageSpeedCalculator(
 
         val previousSpeed = baselineTrustedSpeed
         val currentSpeed = trustedNativeSpeed(sample)
-        updateMotion(currentSpeed ?: derivedSpeed(previous, sample, deltaSeconds))
+        val motionSpeed = currentSpeed ?: derivedSpeed(previous, sample, deltaSeconds)
+        updateMotion(motionSpeed)
+        currentSpeedMps = motionSpeed
         val timerWasRunning = sessionTimerStarted
         if (moving) sessionTimerStarted = true
 
@@ -157,6 +166,7 @@ class AverageSpeedCalculator(
     private fun establishBaseline(sample: LocationSample, previous: LocationSample?) {
         baseline = sample
         baselineTrustedSpeed = trustedNativeSpeed(sample)
+        currentSpeedMps = baselineTrustedSpeed
         hadFix = true
         // A first sample can count towards hysteresis but can never add time or distance.
         if (previous == null) updateMotion(baselineTrustedSpeed)
@@ -165,6 +175,7 @@ class AverageSpeedCalculator(
     private fun clearBaseline() {
         baseline = null
         baselineTrustedSpeed = null
+        currentSpeedMps = null
         moving = false
         aboveCount = 0
         belowCount = 0
