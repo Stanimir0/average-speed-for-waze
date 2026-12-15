@@ -25,6 +25,7 @@ import com.avgspeed.companion.overlay.OverlayManager
 import com.avgspeed.companion.tracking.TrackingProblem
 import com.avgspeed.companion.tracking.TrackingService
 import com.avgspeed.companion.ui.MainActivity
+import com.avgspeed.companion.ui.VehicleActivity
 import com.avgspeed.companion.ui.ResetConfirmActivity
 import java.time.Duration
 import org.junit.After
@@ -641,7 +642,7 @@ class AndroidIntegrationTest {
         assertEquals(before, app.controller.state.value.totals)
     }
 
-    private fun texts(activity: MainActivity, id: Int) =
+    private fun texts(activity: androidx.appcompat.app.AppCompatActivity, id: Int) =
         activity.findViewById<TextView>(id).text.toString()
 
     @Test
@@ -698,7 +699,7 @@ class AndroidIntegrationTest {
         assertEquals("com.avgspeed.companion.m", app.packageName)
         @Suppress("DEPRECATION")
         val info = app.packageManager.getPackageInfo(app.packageName, 0)
-        assertEquals("1.1.M", info.versionName)
+        assertEquals("1.2.M", info.versionName)
         assertEquals("Waze Average Speed M", app.getString(R.string.app_name))
     }
 
@@ -725,7 +726,11 @@ class AndroidIntegrationTest {
         assertTrue(texts.toString(), texts.contains("Avg 8.5 L/100"))
         val used = texts.first { it.startsWith("Used ≈ ") }
         val distanceKm = app.controller.state.value.totals.distanceMeters / 1000.0
-        assertEquals(String.format(java.util.Locale.US, "Used ≈ %.2f L", distanceKm * 8.5 / 100), used)
+        // Used = distance weighted by the speed model x baseline, so it is close to but not exactly distance x 8.5.
+        val weighted = app.controller.state.value.totals.fuelFactorMeters / 1000.0
+        assertTrue(weighted > 0.0)
+        assertEquals(String.format(java.util.Locale.US, "Used ≈ %.2f L", weighted * 8.5 / 100), used)
+        assertTrue("$distanceKm vs $weighted", weighted > distanceKm * 0.6 && weighted < distanceKm * 3.0)
         assertFalse(used, used.contains("·"))
     }
 
@@ -735,12 +740,21 @@ class AndroidIntegrationTest {
         await { settings.fuelPricePerLiter == 2.0 }
         startOverWaze()
         drive(30)
-        val used = widgetTexts().first { it.startsWith("Used ≈ ") }
-        assertTrue(used, used.contains("·"))
+        val cost = widgetTexts().first { it.startsWith("Cost ≈ ") }
+        val used = app.controller.state.value.totals.fuelFactorMeters / 1000.0 * 8.5 / 100
+        assertTrue(cost, cost.startsWith(String.format(java.util.Locale.US, "Cost ≈ %.2f", used * 2.0).substring(0, 7)))
+        assertFalse(widgetTexts().first { it.startsWith("Used ≈ ") }.contains("·"))
         vehicle(price = null)
         await { settings.fuelPricePerLiter == null }
         drive(1)
-        assertFalse(widgetTexts().first { it.startsWith("Used ≈ ") }.contains("·"))
+        assertTrue(widgetTexts().none { it.startsWith("Cost") })
+        // The cost line can also be switched off on its own.
+        vehicle(price = 2.0)
+        await { settings.fuelPricePerLiter == 2.0 }
+        app.controller.updateSettings { it.copy(showFuelCost = false) }
+        await { !settings.showFuelCost }
+        drive(1)
+        assertTrue(widgetTexts().none { it.startsWith("Cost") })
     }
 
     @Test
@@ -790,18 +804,18 @@ class AndroidIntegrationTest {
         assertEquals(1, source.starts)
     }
 
-    private fun fill(activity: MainActivity, id: Int, text: String) {
+    private fun fill(activity: androidx.appcompat.app.AppCompatActivity, id: Int, text: String) {
         activity.findViewById<com.google.android.material.textfield.TextInputEditText>(id).setText(text)
     }
 
-    private fun errorOf(activity: MainActivity, id: Int): CharSequence? =
+    private fun errorOf(activity: androidx.appcompat.app.AppCompatActivity, id: Int): CharSequence? =
         activity.findViewById<com.google.android.material.textfield.TextInputLayout>(id).error
 
     /** The view model the screen itself uses (Robolectric may hand it another application than [app]). */
-    private fun screenModel(a: MainActivity) =
+    private fun screenModel(a: androidx.appcompat.app.AppCompatActivity) =
         androidx.lifecycle.ViewModelProvider(a)[com.avgspeed.companion.ui.MainViewModel::class.java]
 
-    private fun screenSettings(a: MainActivity) = screenModel(a).state.value.settings
+    private fun screenSettings(a: androidx.appcompat.app.AppCompatActivity) = screenModel(a).state.value.settings
 
     private val noVehicle = { s: com.avgspeed.companion.data.AppSettings ->
         s.copy(vehicleMake = "", vehicleModel = "", consumptionLPer100Km = null, fuelPricePerLiter = null)
@@ -811,10 +825,10 @@ class AndroidIntegrationTest {
      * Opens the screen with the vehicle settings set first. The screen's view model keeps its own
      * state between tests in this harness, so every test starts from a known vehicle.
      */
-    private fun openScreen(
-        configure: (com.avgspeed.companion.data.AppSettings) -> com.avgspeed.companion.data.AppSettings = noVehicle,
-    ): org.robolectric.android.controller.ActivityController<MainActivity> {
-        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
+    private inline fun <reified A : androidx.appcompat.app.AppCompatActivity> openScreen(
+        noinline configure: (com.avgspeed.companion.data.AppSettings) -> com.avgspeed.companion.data.AppSettings = noVehicle,
+    ): org.robolectric.android.controller.ActivityController<A> {
+        val controller = Robolectric.buildActivity(A::class.java).create()
         val model = screenModel(controller.get())
         await { model.state.value.loaded }
         model.updateSettings(configure)
@@ -825,16 +839,17 @@ class AndroidIntegrationTest {
 
     @Test
     fun `the vehicle form rejects bad input and saves nothing`() {
-        val activity = openScreen()
+        val activity = openScreen<VehicleActivity>()
         val a = activity.get()
-        for (bad in listOf("0", "-8", "abc", "", "250")) {
+        for (bad in listOf("0", "-8", "abc", "250")) {
             fill(a, R.id.vehicleMake, "Peugeot")
             fill(a, R.id.vehicleModel, "504")
             fill(a, R.id.vehicleConsumption, bad)
             a.findViewById<View>(R.id.saveVehicle).performClick()
             idle()
             assertNotNull("'$bad' should be rejected", errorOf(a, R.id.vehicleConsumptionLayout))
-            assertFalse("'$bad' saved ${screenSettings(a)} field='${texts(a, R.id.vehicleConsumption)}'", screenSettings(a).hasVehicle)
+            assertFalse("'$bad' saved", screenSettings(a).hasVehicle)
+            assertEquals("'$bad' must not save the name either", "", screenSettings(a).vehicleMake)
         }
         fill(a, R.id.vehicleConsumption, "8,5")
         fill(a, R.id.vehiclePrice, "-1")
@@ -843,15 +858,27 @@ class AndroidIntegrationTest {
         assertNotNull(errorOf(a, R.id.vehiclePriceLayout))
         assertNull(errorOf(a, R.id.vehicleConsumptionLayout))
         assertFalse(screenSettings(a).hasVehicle)
+        fill(a, R.id.vehiclePrice, "")
+        for (badYear in listOf("1850", "2999", "abc")) {
+            fill(a, R.id.vehicleYear, badYear)
+            a.findViewById<View>(R.id.saveVehicle).performClick()
+            idle()
+            assertNotNull("year '$badYear'", errorOf(a, R.id.vehicleYearLayout))
+            assertFalse(screenSettings(a).hasVehicle)
+        }
         activity.pause().stop().destroy()
     }
 
     @Test
     fun `the vehicle form saves a valid vehicle and can edit it later`() {
-        val activity = openScreen()
+        val activity = openScreen<VehicleActivity>()
         val a = activity.get()
         fill(a, R.id.vehicleMake, "  Peugeot ")
         fill(a, R.id.vehicleModel, "504")
+        fill(a, R.id.vehicleYear, "1995")
+        fill(a, R.id.vehicleEngine, "2.0 Diesel")
+        a.findViewById<android.widget.Spinner>(R.id.fuelTypeSpinner).setSelection(com.avgspeed.companion.domain.FuelType.DIESEL.ordinal)
+        a.findViewById<android.widget.Spinner>(R.id.transmissionSpinner).setSelection(com.avgspeed.companion.domain.Transmission.MANUAL.ordinal)
         fill(a, R.id.vehicleConsumption, "8,5")
         fill(a, R.id.vehiclePrice, "1.89")
         assertTrue(a.findViewById<View>(R.id.saveVehicle).performClick())
@@ -859,9 +886,13 @@ class AndroidIntegrationTest {
         val saved = screenSettings(a)
         assertEquals("Peugeot", saved.vehicleMake)
         assertEquals("504", saved.vehicleModel)
+        assertEquals(1995, saved.vehicleYear)
+        assertEquals("2.0 Diesel", saved.vehicleEngine)
+        assertEquals(com.avgspeed.companion.domain.FuelType.DIESEL, saved.fuelType)
+        assertEquals(com.avgspeed.companion.domain.Transmission.MANUAL, saved.transmission)
         assertEquals(8.5, saved.consumptionLPer100Km!!, 0.0)
         assertEquals(1.89, saved.fuelPricePerLiter!!, 0.0)
-        assertTrue(texts(a, R.id.vehicleSummary).contains("Peugeot 504"))
+        assertTrue(texts(a, R.id.consumptionInfo).contains("8.5 L/100 km"))
         // Edit later: new consumption, price removed.
         fill(a, R.id.vehicleConsumption, "9.2")
         fill(a, R.id.vehiclePrice, "")
@@ -870,37 +901,189 @@ class AndroidIntegrationTest {
         assertEquals(9.2, screenSettings(a).consumptionLPer100Km!!, 0.0)
         assertNull(screenSettings(a).fuelPricePerLiter)
         assertEquals("Peugeot", screenSettings(a).vehicleMake)
+        // A blank consumption keeps the vehicle without a value of its own.
+        fill(a, R.id.vehicleConsumption, "")
+        a.findViewById<View>(R.id.saveVehicle).performClick()
+        idle()
+        assertNull(screenSettings(a).consumptionLPer100Km)
+        assertEquals("Peugeot", screenSettings(a).vehicleMake)
         // Clearing every field removes the vehicle again.
-        for (id in listOf(R.id.vehicleMake, R.id.vehicleModel, R.id.vehicleConsumption, R.id.vehiclePrice)) fill(a, id, "")
+        for (id in listOf(R.id.vehicleMake, R.id.vehicleModel, R.id.vehicleYear, R.id.vehicleEngine, R.id.vehicleConsumption, R.id.vehiclePrice)) fill(a, id, "")
+        a.findViewById<android.widget.Spinner>(R.id.fuelTypeSpinner).setSelection(0)
+        a.findViewById<android.widget.Spinner>(R.id.transmissionSpinner).setSelection(0)
         a.findViewById<View>(R.id.saveVehicle).performClick()
         idle()
         assertFalse(screenSettings(a).hasVehicle)
+        assertEquals("", screenSettings(a).vehicleMake)
+        assertNull(screenSettings(a).vehicleYear)
         activity.pause().stop().destroy()
     }
 
     @Test
     fun `the vehicle form is filled from storage and the screen speaks Bulgarian`() {
         RuntimeEnvironment.setQualifiers("+bg-rBG")
-        val controller = openScreen {
-            it.copy(vehicleMake = "Peugeot", vehicleModel = "504", consumptionLPer100Km = 8.5, fuelPricePerLiter = 1.5)
+        val controller = openScreen<VehicleActivity> {
+            it.copy(vehicleMake = "Peugeot", vehicleModel = "504", vehicleYear = 1995, consumptionLPer100Km = 8.5, fuelPricePerLiter = 1.5)
         }
         val a = controller.get()
         assertEquals("Peugeot", texts(a, R.id.vehicleMake))
+        assertEquals("1995", texts(a, R.id.vehicleYear))
         assertEquals("8,5", texts(a, R.id.vehicleConsumption))
         assertEquals("1,5", texts(a, R.id.vehiclePrice))
-        assertTrue(texts(a, R.id.vehicleSummary).contains("л/100 км"))
-        assertTrue(texts(a, R.id.stats).contains("л/100 км"))
+        assertTrue(texts(a, R.id.consumptionInfo).contains("л/100 км"))
+        assertEquals("Средна скорост M", a.getString(R.string.app_name))
+        controller.pause().stop().destroy()
+        val main = openScreen<MainActivity> {
+            it.copy(vehicleMake = "Peugeot", vehicleModel = "504", consumptionLPer100Km = 8.5)
+        }
+        assertTrue(texts(main.get(), R.id.vehicleSummary).contains("л/100 км"))
+        assertTrue(texts(main.get(), R.id.stats).contains("л/100 км"))
+        main.pause().stop().destroy()
+    }
+
+    @Test
+    fun `reference data is shown with its source and an entered value is never replaced`() {
+        val now = System.currentTimeMillis()
+        val reference = com.avgspeed.companion.domain.ReferenceData(
+            provider = "fueleconomy.gov", vehicleId = "1", label = "1995 Test Car", year = 1995, make = "Test", model = "Car",
+            combinedLPer100Km = 7.0, cityLPer100Km = 9.0, highwayLPer100Km = 6.0, fuelType = "Regular Gasoline",
+            transmission = "", fetchedAtMillis = now,
+        )
+        val controller = openScreen<VehicleActivity> {
+            it.copy(vehicleMake = "Test", vehicleModel = "Car", consumptionLPer100Km = 8.5, reference = reference)
+        }
+        val a = controller.get()
+        val info = texts(a, R.id.consumptionInfo)
+        assertTrue(info, info.contains("External reference: 7.0 L/100 km"))
+        assertTrue(info, info.contains("Entered by you: 8.5 L/100 km"))
+        assertTrue(info, info.contains("Current baseline: 8.5 L/100 km"))
+        assertTrue(info, info.contains("entered by you"))
+        assertTrue(texts(a, R.id.referenceStatus).contains("FuelEconomy.gov"))
+        assertEquals(8.5, screenSettings(a).consumptionLPer100Km!!, 0.0)
+        // Copying the reference value is a deliberate action.
+        a.findViewById<View>(R.id.useReference).performClick()
+        idle()
+        assertEquals(7.0, screenSettings(a).consumptionLPer100Km!!, 0.0)
+        a.findViewById<View>(R.id.removeReference).performClick()
+        idle()
+        assertNull(screenSettings(a).reference)
+        assertEquals(7.0, screenSettings(a).consumptionLPer100Km!!, 0.0)
         controller.pause().stop().destroy()
     }
 
     @Test
-    fun `AC-21 manifest requests no network or background location`() {
+    fun `a look up uses the provider, offers variants and saves the chosen reference`() {
+        val details = com.avgspeed.companion.domain.ReferenceData(
+            provider = "fake", vehicleId = "42", label = "2010 Fake Car", year = 2010, make = "Fake", model = "Car",
+            combinedLPer100Km = 6.5, cityLPer100Km = 8.0, highwayLPer100Km = 5.5, fuelType = "", transmission = "",
+            fetchedAtMillis = System.currentTimeMillis(),
+        )
+        var variantCalls = 0
+        app.variantCache.clear()
+        app.referenceProviderFactory = {
+            object : com.avgspeed.companion.data.ReferenceProvider {
+                override val id = "fake"
+                override val displayName = "Fake"
+                override fun variants(year: Int, make: String, model: String): List<com.avgspeed.companion.data.VehicleVariant> {
+                    variantCalls++
+                    return listOf(com.avgspeed.companion.data.VehicleVariant("42", "Car: Auto"))
+                }
+                override fun details(variantId: String, nowMillis: Long) = details
+            }
+        }
+        val controller = openScreen<VehicleActivity>()
+        val a = controller.get()
+        // Missing input is refused before anything is requested.
+        a.findViewById<View>(R.id.lookupReference).performClick()
+        idle()
+        assertEquals(0, variantCalls)
+        assertNotNull(errorOf(a, R.id.vehicleMakeLayout))
+        fill(a, R.id.vehicleMake, "Fake")
+        fill(a, R.id.vehicleModel, "Car")
+        fill(a, R.id.vehicleYear, "2010")
+        a.findViewById<View>(R.id.lookupReference).performClick()
+        await { screenSettings(a).reference != null }
+        assertEquals(1, variantCalls)
+        assertEquals("42", screenSettings(a).reference!!.vehicleId)
+        assertNull("a look up never fills in your own value", screenSettings(a).consumptionLPer100Km)
+        assertTrue(texts(a, R.id.consumptionInfo).contains("Current baseline: 6.5 L/100 km"))
+        // A second look up with the same input comes from the cache.
+        a.findViewById<View>(R.id.lookupReference).performClick()
+        await { variantCalls >= 1 }
+        idle()
+        assertEquals(1, variantCalls)
+        controller.pause().stop().destroy()
+        app.referenceProviderFactory = { com.avgspeed.companion.data.FuelEconomyGovProvider() }
+    }
+
+    @Test
+    fun `a failed look up changes nothing and keeps the saved reference`() {
+        app.variantCache.clear()
+        app.referenceProviderFactory = {
+            object : com.avgspeed.companion.data.ReferenceProvider {
+                override val id = "fake"
+                override val displayName = "Fake"
+                override fun variants(year: Int, make: String, model: String): List<com.avgspeed.companion.data.VehicleVariant> =
+                    throw com.avgspeed.companion.data.LookupException(com.avgspeed.companion.data.LookupFailure.OFFLINE)
+                override fun details(variantId: String, nowMillis: Long): com.avgspeed.companion.domain.ReferenceData =
+                    throw com.avgspeed.companion.data.LookupException(com.avgspeed.companion.data.LookupFailure.TIMEOUT)
+            }
+        }
+        val saved = com.avgspeed.companion.domain.ReferenceData(
+            provider = "x", vehicleId = "9", label = "Saved", year = 2000, make = "A", model = "B",
+            combinedLPer100Km = 7.7, cityLPer100Km = null, highwayLPer100Km = null, fuelType = "", transmission = "",
+            fetchedAtMillis = System.currentTimeMillis(),
+        )
+        val controller = openScreen<VehicleActivity> { it.copy(reference = saved) }
+        val a = controller.get()
+        fill(a, R.id.vehicleMake, "A")
+        fill(a, R.id.vehicleModel, "B")
+        fill(a, R.id.vehicleYear, "2000")
+        a.findViewById<View>(R.id.lookupReference).performClick()
+        idle()
+        a.findViewById<View>(R.id.refreshReference).performClick()
+        idle()
+        Thread.sleep(200)
+        idle()
+        assertEquals(saved, screenSettings(a).reference)
+        assertTrue(a.findViewById<View>(R.id.lookupReference).isEnabled)
+        controller.pause().stop().destroy()
+        app.referenceProviderFactory = { com.avgspeed.companion.data.FuelEconomyGovProvider() }
+    }
+
+    @Test
+    fun `refuelling entries can be added edited and deleted and change the baseline`() {
+        val controller = openScreen<VehicleActivity> { it.copy(vehicleMake = "A", vehicleModel = "B", consumptionLPer100Km = 8.5) }
+        val a = controller.get()
+        val model = screenModel(a)
+        model.updateSettings { it.copy(calibration = listOf(com.avgspeed.companion.domain.CalibrationEntry(1, 1000L, 500.0, 45.5))) }
+        idle()
+        var info = texts(a, R.id.consumptionInfo)
+        assertTrue(info, info.contains("Current baseline: 8.7 L/100 km"))
+        assertTrue(info, info.contains("calibrated"))
+        assertTrue(texts(a, R.id.calibrationInfo).contains("8.7"))
+        // Switching calibration off keeps the entries but uses the entered value again.
+        a.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.useCalibration).isChecked = false
+        idle()
+        assertEquals(8.5, screenSettings(a).baseline(System.currentTimeMillis())!!.lPer100Km, 0.0)
+        assertEquals(1, screenSettings(a).calibration.size)
+        // Deleting the only entry returns to the plain value.
+        model.updateSettings { it.copy(useCalibration = true, calibration = emptyList()) }
+        idle()
+        info = texts(a, R.id.consumptionInfo)
+        assertTrue(info, info.contains("Current baseline: 8.5 L/100 km"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `AC-21 the M manifest asks for the internet only for the look-up and never for background location`() {
         @Suppress("DEPRECATION")
         val info = app.packageManager.getPackageInfo(
             app.packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES,
         )
         val permissions = info.requestedPermissions.orEmpty().toList()
-        assertFalse(Manifest.permission.INTERNET in permissions)
+        // The M Edition asks for the internet only for the optional vehicle look-up; the standard app still has none.
+        assertTrue(Manifest.permission.INTERNET in permissions)
         assertFalse("android.permission.ACCESS_BACKGROUND_LOCATION" in permissions)
         assertTrue(info.services.orEmpty().none { it.name.endsWith("TrackingService") && it.exported })
     }

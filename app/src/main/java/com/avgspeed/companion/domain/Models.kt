@@ -12,6 +12,12 @@ data class Totals(
     val totalEligibleMillis: Long = 0L,
     val movingMillis: Long = 0L,
     val hasCoverageGap: Boolean = false,
+    /**
+     * M Edition: the sum over the trip of distance x (consumption factor), in metres. Divided by
+     * the distance it gives how much thirstier or thriftier than the baseline the driving was.
+     * Zero until fuel estimation has seen movement.
+     */
+    val fuelFactorMeters: Double = 0.0,
 ) {
     fun averageKmh(mode: AverageMode): Double? {
         val millis = if (mode == AverageMode.TOTAL) totalEligibleMillis else movingMillis

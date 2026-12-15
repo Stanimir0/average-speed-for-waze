@@ -1,6 +1,13 @@
 package com.avgspeed.companion.data
 
+import com.avgspeed.companion.domain.Baseline
+import com.avgspeed.companion.domain.BaselineResolver
 import com.avgspeed.companion.domain.AverageMode
+import com.avgspeed.companion.domain.CalibrationEntry
+import com.avgspeed.companion.domain.FuelType
+import com.avgspeed.companion.domain.ReferenceData
+import com.avgspeed.companion.domain.Transmission
+import com.avgspeed.companion.domain.VehicleValidation
 import com.avgspeed.companion.domain.NormalizedPosition
 import com.avgspeed.companion.domain.Totals
 
@@ -32,8 +39,29 @@ data class AppSettings(
     val showFuelNow: Boolean = true,
     val showFuelAverage: Boolean = true,
     val showFuelUsed: Boolean = true,
+    /** 1.2.M: more vehicle details, all optional. */
+    val vehicleYear: Int? = null,
+    val vehicleEngine: String = "",
+    val fuelType: FuelType = FuelType.UNSET,
+    val transmission: Transmission = Transmission.UNSET,
+    val showFuelCost: Boolean = true,
+    /** Calibration from refuelling entries is optional; the history is kept either way. */
+    val useCalibration: Boolean = true,
+    val calibration: List<CalibrationEntry> = emptyList(),
+    /** Cached external reference data (works offline); never replaces [consumptionLPer100Km]. */
+    val reference: ReferenceData? = null,
 ) {
+    /** True when the user has entered their own consumption. */
     val hasVehicle: Boolean get() = consumptionLPer100Km != null
+
+    /**
+     * The baseline all fuel figures start from, or null when there is none (nothing entered and no
+     * usable reference) or the vehicle is electric.
+     */
+    fun baseline(nowMillis: Long): Baseline? {
+        if (!VehicleValidation.fuelFiguresApply(fuelType)) return null
+        return BaselineResolver.resolve(consumptionLPer100Km, reference, calibration, useCalibration, nowMillis)
+    }
 
     companion object {
         const val MIN_OPACITY = 50

@@ -27,9 +27,6 @@ import com.avgspeed.companion.data.WidgetSize
 import com.avgspeed.companion.databinding.ActivityMainBinding
 import com.avgspeed.companion.databinding.RowAccessBinding
 import com.avgspeed.companion.domain.AverageMode
-import com.avgspeed.companion.domain.FuelInput
-import com.avgspeed.companion.domain.FuelInputError
-import com.avgspeed.companion.domain.FuelValidation
 import com.avgspeed.companion.integration.Platform
 import com.avgspeed.companion.tracking.TrackingProblem
 import com.avgspeed.companion.tracking.TrackingService
@@ -45,7 +42,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var views: ActivityMainBinding
     private var rendering = false
     private var onboarding: AlertDialog? = null
-    private var vehicleFilled = false
 
     private val locationRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -161,7 +157,9 @@ class MainActivity : AppCompatActivity() {
 
             override fun onStopTrackingTouch(bar: SeekBar) = Unit
         })
-        bindVehicle()
+        views.openVehicle.setOnClickListener {
+            startActivity(android.content.Intent(this, VehicleActivity::class.java))
+        }
         views.restorePosition.setOnClickListener {
             model.updateSettings {
                 it.copy(
@@ -191,87 +189,6 @@ class MainActivity : AppCompatActivity() {
             }
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags))
         }
-    }
-
-    private fun bindVehicle() {
-        views.saveVehicle.setOnClickListener { saveVehicle() }
-        fun toggle(view: com.google.android.material.materialswitch.MaterialSwitch, apply: (com.avgspeed.companion.data.AppSettings, Boolean) -> com.avgspeed.companion.data.AppSettings) {
-            view.setOnCheckedChangeListener { _, checked ->
-                if (!rendering) model.updateSettings { apply(it, checked) }
-            }
-        }
-        toggle(views.fuelShow) { s, v -> s.copy(showFuel = v) }
-        toggle(views.fuelShowSpeed) { s, v -> s.copy(showFuelSpeed = v) }
-        toggle(views.fuelShowNow) { s, v -> s.copy(showFuelNow = v) }
-        toggle(views.fuelShowAverage) { s, v -> s.copy(showFuelAverage = v) }
-        toggle(views.fuelShowUsed) { s, v -> s.copy(showFuelUsed = v) }
-    }
-
-    private fun fuelError(error: FuelInputError) = getString(
-        when (error) {
-            FuelInputError.EMPTY -> R.string.fuel_error_required
-            FuelInputError.NOT_A_NUMBER -> R.string.fuel_error_number
-            FuelInputError.NOT_POSITIVE -> R.string.fuel_error_positive
-            FuelInputError.TOO_LARGE -> R.string.fuel_error_too_large
-            FuelInputError.TOO_LONG, FuelInputError.INVALID_TEXT -> R.string.fuel_error_name
-        },
-    )
-
-    /** Checks every field; nothing is stored unless all of them are valid. */
-    private fun saveVehicle() {
-        val makeText = views.vehicleMake.text.toString()
-        val modelText = views.vehicleModel.text.toString()
-        val consumptionText = views.vehicleConsumption.text.toString()
-        val priceText = views.vehiclePrice.text.toString()
-        listOf(
-            views.vehicleMakeLayout, views.vehicleModelLayout,
-            views.vehicleConsumptionLayout, views.vehiclePriceLayout,
-        ).forEach { it.error = null }
-
-        if (listOf(makeText, modelText, consumptionText, priceText).all { it.isBlank() }) {
-            model.updateSettings {
-                it.copy(vehicleMake = "", vehicleModel = "", consumptionLPer100Km = null, fuelPricePerLiter = null)
-            }
-            Toast.makeText(this, R.string.vehicle_cleared, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val make = FuelValidation.cleanName(makeText)
-        val vehicleModel = FuelValidation.cleanName(modelText)
-        val consumption = FuelValidation.parseConsumption(consumptionText)
-        val price = FuelValidation.parsePrice(priceText)
-        var valid = true
-        fun check(input: FuelInput<*>, layout: com.google.android.material.textfield.TextInputLayout) {
-            if (input is FuelInput.Invalid) {
-                layout.error = fuelError(input.error)
-                valid = false
-            }
-        }
-        check(make, views.vehicleMakeLayout)
-        check(vehicleModel, views.vehicleModelLayout)
-        check(consumption, views.vehicleConsumptionLayout)
-        check(price, views.vehiclePriceLayout)
-        if (!valid) return
-        val newMake = (make as FuelInput.Valid).value
-        val newModel = (vehicleModel as FuelInput.Valid).value
-        val newConsumption = (consumption as FuelInput.Valid).value
-        val newPrice = (price as FuelInput.Valid).value
-        model.updateSettings {
-            it.copy(
-                vehicleMake = newMake,
-                vehicleModel = newModel,
-                consumptionLPer100Km = newConsumption,
-                fuelPricePerLiter = newPrice,
-            )
-        }
-        fillVehicleFields(newMake, newModel, newConsumption, newPrice)
-        Toast.makeText(this, R.string.vehicle_saved, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun fillVehicleFields(make: String, vehicleModel: String, consumption: Double?, price: Double?) {
-        views.vehicleMake.setText(make)
-        views.vehicleModel.setText(vehicleModel)
-        views.vehicleConsumption.setText(consumption?.let { Formats.inputNumber(this, it) }.orEmpty())
-        views.vehiclePrice.setText(price?.let { Formats.inputNumber(this, it) }.orEmpty())
     }
 
     private fun startTracking(openWaze: Boolean) {
@@ -361,26 +278,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.label_moving_time) to Formats.duration(totals.movingMillis),
         ).plus(fuelStats(state)).joinToString("\n") { (name, value) -> "$name: $value" }
 
-        if (state.loaded && !vehicleFilled) {
-            vehicleFilled = true
-            fillVehicleFields(
-                settings.vehicleMake, settings.vehicleModel, settings.consumptionLPer100Km, settings.fuelPricePerLiter,
-            )
-        }
-        views.vehicleSummary.text = if (settings.hasVehicle) {
-            getString(
-                R.string.vehicle_summary,
-                Formats.vehicleName(settings).ifEmpty { getString(R.string.vehicle_unnamed) },
-                Formats.inputNumber(this, settings.consumptionLPer100Km!!),
-            )
-        } else {
-            getString(R.string.vehicle_none)
-        }
-        views.fuelShow.isChecked = settings.showFuel
-        views.fuelShowSpeed.isChecked = settings.showFuelSpeed
-        views.fuelShowNow.isChecked = settings.showFuelNow
-        views.fuelShowAverage.isChecked = settings.showFuelAverage
-        views.fuelShowUsed.isChecked = settings.showFuelUsed
+        views.vehicleSummary.text = vehicleSummary(state)
 
         val warnings = listOfNotNull(
             state.problem?.let(::problemText),
@@ -434,24 +332,35 @@ class MainActivity : AppCompatActivity() {
         rendering = false
     }
 
-    /** Extra dashboard lines; empty until a vehicle is saved. */
+    private fun vehicleSummary(state: TrackingUiState): String {
+        val settings = state.settings
+        val baseline = settings.baseline(System.currentTimeMillis())
+        if (baseline == null) return getString(R.string.vehicle_none)
+        return getString(
+            R.string.vehicle_summary,
+            Formats.vehicleName(settings).ifEmpty { getString(R.string.vehicle_unnamed) },
+            Formats.inputNumber(this, Math.round(baseline.lPer100Km * 10.0) / 10.0),
+            Formats.sourceLabel(this, baseline),
+        )
+    }
+
+    /** Extra dashboard lines; empty without a baseline. Everything here is an estimate. */
     private fun fuelStats(state: TrackingUiState): List<Pair<String, String>> {
         val fuel = Formats.fuel(state) ?: return emptyList()
+        val locale = resources.configuration.locales[0]
         fun l100(value: Double?) = value?.let {
-            getString(R.string.fuel_value_l100, String.format(resources.configuration.locales[0], "%.1f", it))
+            getString(R.string.fuel_value_l100, String.format(locale, "%.1f", it))
         } ?: Formats.NO_VALUE
         return listOfNotNull(
             getString(R.string.label_speed_now) to
-                (fuel.speedKmh?.let { getString(R.string.speed_value, String.format(resources.configuration.locales[0], "%.0f", it)) }
-                    ?: Formats.NO_VALUE),
+                (fuel.speedKmh?.let { getString(R.string.speed_value, String.format(locale, "%.0f", it)) } ?: Formats.NO_VALUE),
             getString(R.string.label_fuel_now) to l100(fuel.nowLPer100),
             getString(R.string.label_fuel_average) to l100(fuel.averageLPer100),
-            getString(R.string.label_fuel_used) to getString(
-                R.string.fuel_value_l, String.format(resources.configuration.locales[0], "%.2f", fuel.usedLiters),
-            ),
-            fuel.cost?.let {
-                getString(R.string.label_fuel_cost) to String.format(resources.configuration.locales[0], "%.2f", it)
-            },
+            getString(R.string.label_fuel_used) to getString(R.string.fuel_value_l, String.format(locale, "%.2f", fuel.usedLiters)),
+            fuel.cost?.let { getString(R.string.label_fuel_cost) to String.format(locale, "%.2f", it) },
+            getString(R.string.label_driving) to Formats.contextLabel(this, fuel.context),
+            getString(R.string.label_fuel_source) to
+                "${Formats.sourceLabel(this, fuel.baseline)}; ${Formats.confidenceLabel(this, fuel.baseline.confidence)}",
         )
     }
 

@@ -90,6 +90,7 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
     private lateinit var fuelNow: TextView
     private lateinit var fuelAverage: TextView
     private lateinit var fuelUsed: TextView
+    private lateinit var fuelCost: TextView
     private lateinit var card: LinearLayout
     private lateinit var panelView: LinearLayout
     private lateinit var bubble: ImageView
@@ -243,6 +244,7 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
         fuelNow = label(10.5f * scale)
         fuelAverage = label(10.5f * scale)
         fuelUsed = label(10.5f * scale)
+        fuelCost = label(10.5f * scale)
         panelView = LinearLayout(windowContext).apply { orientation = LinearLayout.VERTICAL }
 
         card = LinearLayout(windowContext).apply {
@@ -254,7 +256,7 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
             addView(value)
             addView(unit)
             addView(indicator)
-            for (line in listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed)) addView(line)
+            for (line in listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed, fuelCost)) addView(line)
             isClickable = true
             // A tap closes an open menu, otherwise it minimizes.
             setOnClickListener { if (panel == Panel.NONE) setMinimized(true) else setPanel(Panel.NONE) }
@@ -305,16 +307,18 @@ class OverlayManager(private val serviceContext: Context, private val listener: 
         indicator.text = note.orEmpty()
         indicator.visibility = if (note == null) View.GONE else View.VISIBLE
         val fuel = if (state.settings.showFuel) Formats.fuel(state) else null
-        fun line(view: TextView, enabled: Boolean, text: (Formats.Fuel) -> String) {
-            val show = fuel != null && enabled
-            view.text = if (show) text(fuel!!) else ""
+        fun line(view: TextView, enabled: Boolean, text: (Formats.Fuel) -> String?) {
+            val content = if (fuel != null && enabled) text(fuel) else null
+            val show = content != null
+            view.text = content ?: ""
             view.visibility = if (show) View.VISIBLE else View.GONE
         }
         line(fuelSpeed, state.settings.showFuelSpeed) { Formats.fuelSpeed(s, it) }
         line(fuelNow, state.settings.showFuelNow) { Formats.fuelNow(s, it) }
         line(fuelAverage, state.settings.showFuelAverage) { Formats.fuelAverage(s, it) }
         line(fuelUsed, state.settings.showFuelUsed) { Formats.fuelUsed(s, it) }
-        val fuelText = listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed).filter { it.isVisible }
+        line(fuelCost, state.settings.showFuelCost) { Formats.fuelCost(s, it) }
+        val fuelText = listOf(fuelSpeed, fuelNow, fuelAverage, fuelUsed, fuelCost).filter { it.isVisible }
             .map { it.text }
         card.contentDescription = (listOfNotNull(title.text, value.text, unit.text, note) + fuelText)
             .joinToString(" ")

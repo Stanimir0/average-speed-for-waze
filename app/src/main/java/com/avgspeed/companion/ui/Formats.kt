@@ -3,6 +3,10 @@ package com.avgspeed.companion.ui
 import android.content.Context
 import com.avgspeed.companion.R
 import com.avgspeed.companion.domain.AverageMode
+import com.avgspeed.companion.domain.Baseline
+import com.avgspeed.companion.domain.BaselineSource
+import com.avgspeed.companion.domain.Confidence
+import com.avgspeed.companion.domain.DrivingContext
 import com.avgspeed.companion.domain.FuelEstimator
 import com.avgspeed.companion.domain.SpeedConsumptionModel
 import com.avgspeed.companion.domain.TrackingState
@@ -34,26 +38,47 @@ object Formats {
     data class Fuel(
         val speedKmh: Double?,
         val nowLPer100: Double?,
+        /** Trip average from the estimate itself: fuel used over distance driven. */
         val averageLPer100: Double,
         val usedLiters: Double,
         val cost: Double?,
+        val baseline: Baseline,
+        val context: DrivingContext,
     )
 
     private val speedModel = SpeedConsumptionModel()
 
-    /** Null unless a vehicle is configured. */
-    fun fuel(state: TrackingUiState): Fuel? {
-        val baseline = state.settings.consumptionLPer100Km ?: return null
-        val used = FuelEstimator.fuelUsedLiters(state.totals.distanceMeters, baseline)
+    /** Below this distance the trip average is too noisy to show; the baseline is shown instead. */
+    private const val MIN_TRIP_METERS = 1000.0
+
+    /** Null unless there is a baseline (entered, from reference data or calibrated) and fuel applies. */
+    fun fuel(state: TrackingUiState, nowMillis: Long = System.currentTimeMillis()): Fuel? {
+        val baseline = state.settings.baseline(nowMillis) ?: return null
+        val distance = state.totals.distanceMeters
+        // Totals saved by an older version have no factor: count them at the baseline.
+        val factorMeters = if (state.totals.fuelFactorMeters > 0.0) state.totals.fuelFactorMeters else distance
+        val used = FuelEstimator.fuelUsedLiters(factorMeters, baseline.lPer100Km)
+        val average = if (distance >= MIN_TRIP_METERS) {
+            FuelEstimator.impliedAverage(used, distance) ?: baseline.lPer100Km
+        } else {
+            baseline.lPer100Km
+        }
+        val now = state.fuelFactorNow
+            ?.takeIf { (state.liveSpeedKmh ?: 0.0) >= MIN_NOW_KMH }
+            ?.let { baseline.lPer100Km * it }
         val price = state.settings.fuelPricePerLiter
         return Fuel(
             speedKmh = state.liveSpeedKmh,
-            nowLPer100 = speedModel.litersPer100Km(baseline, state.liveSpeedKmh),
-            averageLPer100 = baseline,
+            nowLPer100 = now,
+            averageLPer100 = average,
             usedLiters = used,
             cost = price?.let { FuelEstimator.cost(used, it) },
+            baseline = baseline,
+            context = state.drivingContext,
         )
     }
+
+    private const val MIN_NOW_KMH = 5.0
 
     private fun one(c: Context, value: Double?) = value?.let { String.format(locale(c), "%.1f", it) } ?: NO_VALUE
 
@@ -66,9 +91,35 @@ object Formats {
 
     fun fuelAverage(c: Context, f: Fuel) = c.getString(R.string.fuel_line_average, one(c, f.averageLPer100))
 
-    fun fuelUsed(c: Context, f: Fuel): String =
-        if (f.cost == null) c.getString(R.string.fuel_line_used, two(c, f.usedLiters))
-        else c.getString(R.string.fuel_line_used_cost, two(c, f.usedLiters), two(c, f.cost))
+    fun fuelUsed(c: Context, f: Fuel): String = c.getString(R.string.fuel_line_used, two(c, f.usedLiters))
+
+    fun fuelCost(c: Context, f: Fuel): String? = f.cost?.let { c.getString(R.string.fuel_line_cost, two(c, it)) }
+
+    fun sourceLabel(c: Context, baseline: Baseline) = c.getString(
+        when (baseline.source) {
+            BaselineSource.USER -> R.string.source_user
+            BaselineSource.REFERENCE -> R.string.source_reference
+            BaselineSource.CALIBRATED_USER -> R.string.source_cal_user
+            BaselineSource.CALIBRATED_REFERENCE -> R.string.source_cal_reference
+        },
+    )
+
+    fun confidenceLabel(c: Context, confidence: Confidence) = c.getString(
+        if (confidence == Confidence.MEDIUM) R.string.confidence_medium else R.string.confidence_low,
+    )
+
+    fun contextLabel(c: Context, context: DrivingContext) = c.getString(
+        when (context) {
+            DrivingContext.UNKNOWN -> R.string.context_unknown
+            DrivingContext.URBAN -> R.string.context_urban
+            DrivingContext.EXTRA_URBAN -> R.string.context_extra_urban
+            DrivingContext.MOTORWAY -> R.string.context_motorway
+        },
+    )
+
+    /** "8.5 L/100 km" for a value that is known, a dash otherwise. */
+    fun lPer100(c: Context, value: Double?): String =
+        value?.let { c.getString(R.string.info_value, String.format(locale(c), "%.1f", it)) } ?: NO_VALUE
 
     fun vehicleName(settings: com.avgspeed.companion.data.AppSettings) =
         listOf(settings.vehicleMake, settings.vehicleModel).filter { it.isNotBlank() }.joinToString(" ")

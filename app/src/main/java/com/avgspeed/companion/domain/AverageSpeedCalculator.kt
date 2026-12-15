@@ -82,6 +82,12 @@ class AverageSpeedCalculator(
         notBeforeNanos = nowNanos
     }
 
+    /** Adds distance x consumption-factor for fuel estimation; has no effect on speed or distance. */
+    fun addFuelFactorMeters(meters: Double) {
+        if (!meters.isFinite() || meters <= 0.0) return
+        totals = totals.copy(fuelFactorMeters = totals.fuelFactorMeters + meters)
+    }
+
     fun markCoverageGap() {
         totals = totals.copy(hasCoverageGap = true)
     }
@@ -241,6 +247,7 @@ class AverageSpeedCalculator(
         distanceMeters = if (distanceMeters.isFinite()) max(0.0, distanceMeters) else 0.0,
         totalEligibleMillis = max(0L, totalEligibleMillis),
         movingMillis = max(0L, movingMillis),
+        fuelFactorMeters = if (fuelFactorMeters.isFinite()) max(0.0, fuelFactorMeters) else 0.0,
     )
 
     private companion object {

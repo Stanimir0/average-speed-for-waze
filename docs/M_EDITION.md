@@ -1,145 +1,160 @@
-# M Edition (version 1.1.M)
+# M Edition (version 1.2.M, "Smart Fuel Estimation")
 
-A personalised build of the app for one user. It lives only on the branch `feature/version-1.1-m`.
-The standard app (1.1.0, the `main` branch and the `v1.1.0` release) is unchanged and both can be
-installed on the same phone.
+A personalised build of the app for one user. It lives only on the branch `feature/version-1.1-m`
+(never merged into `main`). The standard app (1.1.0, the `main` branch and the `v1.1.0` release) is
+unchanged and both can be installed on the same phone.
 
 | | Standard | M Edition |
 |---|---|---|
 | Application ID | `com.avgspeed.companion` | `com.avgspeed.companion.m` |
 | App name | Average Speed Companion | Waze Average Speed M (Bulgarian: Средна скорост M) |
-| Version name / code | 1.1.0 / 2 | 1.1.M / 3 |
+| Version name / code | 1.1.0 / 2 | 1.2.M / 4 |
 | Launcher icon | green background | purple background |
 | Fuel estimation | no | yes |
+| Internet permission | none | yes, only for the optional vehicle look-up |
 
-The source package inside the code stays `com.avgspeed.companion` (it is only the installed identity
-that changes), so the two editions share one code base and nothing else was renamed.
+The source package inside the code stays `com.avgspeed.companion` (only the installed identity differs).
 
-## What was checked for conflicts between the two apps
+## What changed from 1.1.M to 1.2.M
 
-- **Application ID, data and settings:** each app has its own data folder and its own settings file.
-  Checked on an emulator: after saving a vehicle in the M Edition, only the M Edition's settings file
-  contains it; the standard app's file does not.
-- **Manifest:** there is no content provider (so no authority), no file provider, no deep link and no
-  custom permission with a fixed name. The only intent filter is the launcher one. Service and
-  activity intents are explicit and sent to the app's own package.
-- **Notifications:** notification and channel ids only exist inside one app, so the same numbers do
-  not collide.
-- **Intent action strings** (such as `com.avgspeed.companion.START`) are the same text in both apps. They
-  are always sent to the app's own service by class name, so they cannot reach the other app.
+- A separate **Vehicle and fuel** screen (opened from the main screen) replaces the small form: make, model,
+  production year, engine/variant, fuel type (petrol, diesel, LPG, hybrid, electric), transmission, your own
+  average consumption and the fuel price. Everything is optional and editable at any time; nothing is hard-coded.
+- **External reference data** from FuelEconomy.gov, only when you press a button (see "Data sources").
+- A **baseline** with a visible source and confidence (entered by you, reference, or calibrated).
+- **Adaptive calibration** from refuelling entries (optional, with history, edit and delete).
+- A better **estimation engine**: speed, acceleration and braking, stop-and-go and an inferred driving
+  context (urban / extra-urban / motorway). Fuel used is now summed per distance step instead of
+  distance times a fixed average, so "Trip avg" is a result and not an echo of the baseline.
+- A separate **trip cost** line on the widget with its own switch.
+- Reference data is cached locally with an expiry; the app works fully offline.
 
-**Run only one edition at a time.** Both apps would start their own GPS tracking, and both would draw a
-widget at the same default place while Waze is open. They do not interfere in storage, but using both at
-once doubles the GPS and battery use and stacks two widgets. Press Stop in the one you are not using.
+## Data sources investigated
 
-## Fuel estimation
+This was researched, not guessed. Terms and documentation were read where they could be reached.
 
-Everything here is an **estimate** calculated from GPS distance and speed and from one number you
-type in. Nothing is measured from the engine, no OBD2 device is needed, and there is no internet use.
+| Source | Result | Why |
+|---|---|---|
+| **Spritmonitor.de** (real-world user consumption) | **Not integrated** | Its terms of use (section 6, German text binding, dated 30 July 2020) allow automated scanning (scraping), integration of content and use of data interfaces (APIs) **only with the site operator's written consent**. I found no public API documentation and no consent exists. Its robots.txt also reserves rights against automated and AI use. Nothing was scraped or called. If you obtain written consent from the operator, a `ReferenceProvider` for it can be added without touching the rest of the app. |
+| **FuelEconomy.gov** (US EPA / Department of Energy) | **Integrated** (see caveat) | Official, documented web service, no key needed, data published by a US government agency under the EPA data licence (listed on data.gov; I did not read the licence text in full). |
+| **EEA CO2 from passenger cars** (EU type-approval and real-world datasets) | **Not integrated** | Bulk CSV/Excel datasets, not an API; large; new cars only (WLTP era); I did not verify the licence text. Embedding or downloading it was out of scope and could not be justified as reliable per-vehicle lookup. |
 
-### Vehicle settings (bottom of the main screen)
+### FuelEconomy.gov: what is and is not known
 
-- Make and model (free text, up to 40 characters, optional)
-- Average consumption in L/100 km (required to show any fuel figure)
-- Fuel price per litre (optional)
+- Used endpoints (read-only GET, documented): the model menu for a year and make, the options menu for a
+  model, and one vehicle record by id. They return US fuel economy in MPG (combined, city, highway), which the
+  app converts to L/100 km (235.2146 / mpg).
+- Limits: no key, no documented rate limit that I found; the app makes at most about 4 requests per look-up,
+  only when you press a button, has 8 second timeouts, does not follow redirects, accepts only HTTPS to
+  `www.fueleconomy.gov` and caps a response at 1 MB. Results of a search are cached for 24 hours in memory.
+- Coverage: mostly vehicles sold in the **United States**. Many European models, engines and older cars are
+  missing, and a US variant of a car can differ from the European one. The numbers are **EPA test-cycle
+  values, not real-world measurements of your car**. That is why reference data is labelled low confidence.
+- **Not verified live:** while this was developed the whole site answered "Site Down for Maintenance"
+  (HTTP 503). The parser and the provider were written against the documented structure and tested only
+  against sample JSON that I wrote, not against recorded real responses. Whether a real look-up works
+  end to end is therefore **unconfirmed**. On any failure the app shows a clear message and changes nothing.
+- Privacy: a look-up sends only the make, model and year you typed, to FuelEconomy.gov. No device or
+  account data, no location, no key. The standard app has no internet permission at all.
+- No paid service is used. No API keys exist anywhere in the code or repository.
 
-Nothing is built in: no vehicle or consumption is hard-coded. You can edit or clear them at any time
-(clear every field and press Save to remove the vehicle). Rules, enforced on save:
+## Consumption information and baseline
 
-- Consumption must be a number greater than zero and at most 100 L/100 km. Zero, negative values,
-  text, several decimal points, exponents (`1e3`), `NaN` and `Infinity` are rejected with a message.
-- Price is optional (blank means none); if entered it must be greater than zero and at most 1000.
-- A comma or a point is accepted as the decimal sign (`8,5` and `8.5`).
-- Nothing is saved unless every field is valid.
+The screen shows, in separate lines: the external reference, the value you entered, the current baseline,
+its source and its confidence. Priority:
 
-### Calculations
+1. **A value you entered** always wins. Reference data never silently replaces it (a button copies the
+   reference value into your field only when you press it).
+2. A usable **reference value** (low confidence) is used only when you entered nothing.
+3. **Calibration** then adjusts whichever one was chosen.
 
-| Value | How |
-|---|---|
-| Estimated fuel used | distance x average consumption / 100. Example: 50 km at 8.5 L/100 km = 4.25 L |
-| Configured average consumption | the number you entered (the baseline). Fuel used divided by distance always gives exactly this value, so the figures stay consistent |
-| Estimated cost | fuel used x price per litre. Hidden when no price is set |
-| Estimated current consumption | the baseline multiplied by a speed factor (below) |
+Reference data goes FRESH (up to 90 days), STALE (to 365 days, still used, refresh suggested) and EXPIRED (older;
+kept for display, no longer used). Electric vehicles are not supported: litre figures are hidden for fuel type
+"Electric", and electric or plug-in records from the database are refused.
 
-The distance is the same distance the app already measures; there is no second GPS subscription. Because
-that distance only grows while the car is judged to be moving, **no fuel is counted while stationary**
-(the app cannot know whether the engine is running).
+Measured, entered and estimated are kept apart in the text: "Entered by you", "External reference",
+"Calibrated", and the driving figures are marked with "≈".
 
-### Speed-dependent estimate ("Now")
+## Estimation engine
 
-A single average does not tell the app how your car really behaves at different speeds. So "Now" uses one
-generic, documented curve, **not** data about your vehicle:
+All figures are **estimates** from GPS distance and speed. Nothing is read from the engine, injectors or
+an OBD2 device, and the app claims no knowledge of engine load.
 
-| km/h | 5 | 10 | 20 | 30 | 40 | 60 | 80 | 100 | 120 | 140 | 160 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| factor | 1.90 | 1.70 | 1.35 | 1.15 | 1.05 | 1.00 | 0.97 | 1.08 | 1.30 | 1.65 | 2.10 |
+Fuel for each distance step = distance x factor, summed over the trip. Used litres = the sum x baseline / 100;
+trip average = used / distance (the baseline is shown until 1 km has been driven). Factor inputs:
 
-Current consumption = your average x factor (linear between the points, held flat beyond them). The shape
-is the usual one: worse when crawling, best at moderate speed, rising quickly at high speed. The values
-are in `FuelModelConfig` in `domain/Fuel.kt` and can be changed in one place.
+- **Speed curve** (generic, 60 km/h = 1.00): 5 km/h 1.90, 10 1.70, 20 1.35, 30 1.15, 40 1.05, 60 1.00, 80 0.97,
+  100 1.08, 120 1.30, 140 1.65, 160 2.10. If reference city and highway figures exist, the part below 60 km/h
+  is scaled by how city-heavy that car is relative to the generic curve (limited to 0.5x to 2x).
+- **Acceleration and braking:** acceleration from smoothed speed; values under 0.3 m/s2 are treated as GPS
+  noise and ignored; a small surcharge for real acceleration and a small credit for braking.
+- **Stop-and-go:** stops (speed from above 10 to below 3 km/h) in the last 2 km add a limited surcharge, in
+  urban driving only.
+- **Driving context:** a 60 second running average of speed plus the stop rate: urban (under 40 km/h or at
+  least 1.5 stops/km), motorway (90 km/h and over), otherwise extra-urban, "not enough data" for the first 30 s.
+- **Safeguards:** speed smoothed with a 4 s time constant; speeds above 220 km/h treated as errors; total factor
+  limited to 0.6 to 3.0 and smoothed; no fuel counted while standing still (distance does not grow);
+  invalid or missing GPS speed gives a neutral factor and a dash for "now".
+- Nothing here touches the network. The GPS loop makes no requests.
 
-Safeguards:
+The factors were chosen from general knowledge of how consumption varies, not fitted to measurements.
+**They have not been compared with real fuel data.**
 
-- The GPS speed is smoothed with a 4 second time constant, so one bad fix cannot make the number jump.
-- GPS speeds above 220 km/h are treated as errors and clamped.
-- The factor is limited to 0.8 to 2.2, so the result stays between 0.8 and 2.2 times your average.
-- Below 5 km/h, or with no reliable speed, "Now" shows a dash instead of a number.
+## Calibration (optional)
 
-### On the widget
+Enter, after filling the tank to full, the distance since the previous full tank and the litres added.
 
-Four extra small lines under the speed, each of which can be switched on or off in the settings (and a
-master switch for all of them): GPS speed, "Now ≈ ... L/100", "Avg ... L/100", and "Used ≈ ... L" (with the
-cost after it when a price is set). With no vehicle saved, none of them appear and the widget looks as
-in the standard app. The main screen shows the same figures in the "Measured so far" list.
+- Entries need 100 to 3000 km and at most 300 L, and the implied consumption must be 1 to 60 L/100 km;
+  others are kept in the list marked "not used".
+- The baseline works like a weighted average: your starting value counts as 1000 km of driving, each entry
+  counts as its distance, at most 600 km each.
+- One entry (or fewer than two) can move the baseline by at most 15 percent; two or more entries by at most 40.
+- Medium confidence needs at least two usable entries covering 1000 km or more; otherwise low.
+- Entries can be edited and deleted, calibration can be switched off (history is kept), and the screen
+  explains what it did, including when the change was limited.
+- Everything stays on the phone.
 
-All existing behaviour is kept: automatic show and hide with Waze, expanded and minimised states,
-dragging, saved positions, Total and Moving averages, reset, and tracking that continues when the widget
-is hidden.
+## Offline behaviour and caching
+
+The reference you choose is stored on the phone and keeps working offline. A failed look-up (offline, timeout,
+server error, unexpected answer, no match) shows a message and changes nothing. Pressing Refresh asks for the
+same record again; if it fails the saved one stays.
 
 ## Accuracy limits
 
-- "Now" is a rough, generic estimate. It can be wrong for your car by a wide margin, in either direction.
-- The average-based figures (fuel used, cost, "Avg") are only as good as the average you entered and as
-  the GPS distance. If your real average differs, so will they.
-- Real consumption also depends on the engine, load, traffic, gradient, temperature, tyres and driving
-  style. None of that is known to the app.
-- Fuel used counts only distance travelled. Idling, warm-up and time stopped with the engine on are not
-  counted.
-- The speed model has not been compared with real consumption measurements.
+- "Now" and the trip average are rough, generic estimates and can be wrong for your car by a wide margin.
+- Reference data is US test-cycle data and may not match your European car at all.
+- Calibration is only as good as your refuelling entries (fill to the same level each time).
+- Real consumption also depends on the engine, load, traffic, gradient, temperature, tyres and driving style.
+- Idling and warm-up are not counted.
 
 ## Testing (what was and was not done)
 
-Run on a Windows PC with the project's existing build setup (see the README), on the `feature/version-1.1-m`
-branch:
+Run on a Windows PC with the project's build setup, on `feature/version-1.1-m`:
 
-- The standard app (from `main`, unchanged) was built first: 239 unit and simulated-device tests passed,
-  lint 0 errors and 6 warnings.
-- The M Edition: 309 tests passed with 0 failures (the 239 existing tests plus 70 new ones); lint 0 errors,
-  the same 6 warnings. The new tests cover the formulas for several distances and consumptions, input
-  validation (valid, empty, zero, negative, text, too large, comma and point, names), the speed curve and
-  its limits, smoothing, storage of the vehicle, the widget lines (with and without a vehicle or price,
-  standing still, switching lines off), the form (rejecting bad input, saving, editing, clearing, Bulgarian
-  text) and the application identity (ID and version).
-- On an emulator (Android 13, software-emulated, with a stand-in app named `com.waze`, not real Waze): both
-  editions installed together with different user ids and data folders; the vehicle was entered through
-  the real form and saved only in the M Edition; the widget appeared by itself over the stand-in Waze with
-  the fuel lines, minimised to the bubble on a tap, disappeared on the home screen and came back expanded.
-  The existing on-device smoke test (`DeviceSmokeTest`, fed positions, fake Waze detector) also passed
-  against the M Edition: widget hidden outside Waze, shown inside, distance still growing while hidden,
-  then reset and stop (1 test, OK).
+- **M Edition 1.2.M:** 377 tests, 0 failures, 0 errors (unit tests and Robolectric tests on Android 8, 11,
+  13, 14 and 15); lint 0 errors, 6 warnings (the same kinds as the standard app). New tests cover profile
+  validation, parsing of sample FuelEconomy.gov JSON (arrays, single items, empty, invalid, electric,
+  missing fields), the provider with a fake network (not found, offline, timeout, server error, unsafe ids),
+  host and protocol locking, offline fallback, baseline priority, reference freshness, the speed curve,
+  noise filtering, acceleration, stop-and-go, driving context, calibration maths, cost, storage of the
+  reference and the calibration history, and the screens.
+- **Standard app 1.1.0:** unchanged. `main` is still commit 1f08b9f and the published APK has the same SHA-256
+  as the baseline build (fde14d4d...). In this phase it was **not rebuilt**; its last full run (before 1.2.M)
+  was 239 tests, 0 failures, lint 0 errors / 6 warnings.
+- The earlier 1.1.M emulator checks (side-by-side install, widget over a stand-in app) were **not repeated** for
+  1.2.M, and the new Vehicle screen was not run on an emulator.
 
-**Not verified:**
-
-- No test was done on a physical phone, in a real car, or with real Waze.
-- Live fuel numbers while driving were not seen: the emulator could not produce a moving GPS. The fuel
-  numbers were verified with fed positions in the automated tests, not with a real GPS.
-- The accuracy of the speed curve and of any figure compared with a real fuel measurement.
-- Bulgarian text on a real screen (checked only in automated tests), rotation, and battery use.
+**Not verified:** a physical phone, a real car or real Waze, live GPS movement, a real FuelEconomy.gov
+response (the site was down), the accuracy of the speed model against real fuel use, Bulgarian text on a real
+screen, battery use.
 
 ## Files
 
-- `app/src/main/java/com/avgspeed/companion/domain/Fuel.kt`: validation, formulas, the speed model and the smoother
-- `app/src/test/java/com/avgspeed/companion/FuelTest.kt`: 18 unit tests of the above
-- Display and storage changes in `Formats.kt`, `OverlayManager.kt`, `MainActivity.kt`, `AppSettings.kt`,
-  `DataStoreStatsRepository.kt`, `AverageSpeedCalculator.kt` (exposes the current speed), `TrackingController.kt`
-  (keeps the smoothed speed), the layout and the two string files
+- `domain/Fuel.kt`, `FuelEngine.kt`, `Vehicle.kt`, `Calibration.kt`, `Reference.kt`: validation, models, engine,
+  calibration and baseline rules
+- `data/VehicleLookup.kt` (provider interface, FuelEconomy.gov provider and parser, locked HTTP fetcher),
+  `data/VehicleJson.kt` (local storage format)
+- `ui/VehicleActivity.kt` and its layouts; `ui/MainActivity.kt`, `ui/Formats.kt`, `overlay/OverlayManager.kt`
+- Tests: `FuelTest.kt`, `FuelEngineTest.kt`, `VehicleAndCalibrationTest.kt`, `VehicleLookupTest.kt`,
+  `AndroidIntegrationTest.kt`, `DataStoreStatsRepositoryTest.kt`

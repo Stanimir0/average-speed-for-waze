@@ -11,8 +11,8 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- The app is fully offline; make sure no dependency can add network access. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- M Edition 1.2: network only for the user-started vehicle look-up (FuelEconomy.gov). The GPS measurement never uses it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
@@ -40,6 +40,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.VehicleActivity"
+            android:exported="false"
+            android:label="@string/vehicle_title"
+            android:parentActivityName=".ui.MainActivity" />
 
         <activity
             android:name=".ui.ResetConfirmActivity"

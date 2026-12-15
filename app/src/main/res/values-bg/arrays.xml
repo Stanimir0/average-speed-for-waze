@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="fuel_type_names">
+        <item>Не е зададено</item>
+        <item>Бензин</item>
+        <item>Дизел</item>
+        <item>Газ (LPG)</item>
+        <item>Хибрид</item>
+        <item>Електрически</item>
+    </string-array>
+    <string-array name="transmission_names">
+        <item>Не е зададено</item>
+        <item>Ръчна</item>
+        <item>Автоматична</item>
+    </string-array>
+</resources>

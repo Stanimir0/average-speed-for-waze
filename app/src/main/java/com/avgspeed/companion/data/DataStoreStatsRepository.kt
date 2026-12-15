@@ -15,6 +15,8 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.avgspeed.companion.domain.AverageMode
 import com.avgspeed.companion.domain.NormalizedPosition
+import com.avgspeed.companion.domain.FuelType
+import com.avgspeed.companion.domain.Transmission
 import com.avgspeed.companion.domain.Totals
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +36,7 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
                     totalEligibleMillis = p[TOTAL_MILLIS] ?: 0L,
                     movingMillis = p[MOVING_MILLIS] ?: 0L,
                     hasCoverageGap = p[COVERAGE_GAP] ?: false,
+                    fuelFactorMeters = p[FUEL_FACTOR_M] ?: 0.0,
                 ),
                 sessionActive = p[SESSION_ACTIVE] ?: false,
                 interrupted = p[INTERRUPTED] ?: false,
@@ -61,6 +64,14 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
                 showFuelNow = p[SHOW_FUEL_NOW] ?: true,
                 showFuelAverage = p[SHOW_FUEL_AVERAGE] ?: true,
                 showFuelUsed = p[SHOW_FUEL_USED] ?: true,
+                vehicleYear = p[VEHICLE_YEAR],
+                vehicleEngine = p[VEHICLE_ENGINE] ?: "",
+                fuelType = enumOr(p[FUEL_TYPE], FuelType.UNSET),
+                transmission = enumOr(p[TRANSMISSION], Transmission.UNSET),
+                showFuelCost = p[SHOW_FUEL_COST] ?: true,
+                useCalibration = p[USE_CALIBRATION] ?: true,
+                calibration = VehicleJson.decodeEntries(p[CALIBRATION_JSON]),
+                reference = VehicleJson.decodeReference(p[REFERENCE_JSON]),
             ),
             corrupted = p[CORRUPTED] ?: false,
         )
@@ -100,6 +111,14 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
             p[SHOW_FUEL_NOW] = settings.showFuelNow
             p[SHOW_FUEL_AVERAGE] = settings.showFuelAverage
             p[SHOW_FUEL_USED] = settings.showFuelUsed
+            if (settings.vehicleYear == null) p.remove(VEHICLE_YEAR) else p[VEHICLE_YEAR] = settings.vehicleYear
+            p[VEHICLE_ENGINE] = settings.vehicleEngine
+            p[FUEL_TYPE] = settings.fuelType.name
+            p[TRANSMISSION] = settings.transmission.name
+            p[SHOW_FUEL_COST] = settings.showFuelCost
+            p[USE_CALIBRATION] = settings.useCalibration
+            VehicleJson.encode(settings.calibration).let { if (it == null) p.remove(CALIBRATION_JSON) else p[CALIBRATION_JSON] = it }
+            VehicleJson.encode(settings.reference).let { if (it == null) p.remove(REFERENCE_JSON) else p[REFERENCE_JSON] = it }
             p.writePosition(PORTRAIT_X, PORTRAIT_Y, settings.portraitPosition)
             p.writePosition(LANDSCAPE_X, LANDSCAPE_Y, settings.landscapePosition)
             p.writePosition(BUBBLE_PORTRAIT_X, BUBBLE_PORTRAIT_Y, settings.portraitBubblePosition)
@@ -113,6 +132,7 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
         this[TOTAL_MILLIS] = s.totals.totalEligibleMillis
         this[MOVING_MILLIS] = s.totals.movingMillis
         this[COVERAGE_GAP] = s.totals.hasCoverageGap
+        this[FUEL_FACTOR_M] = s.totals.fuelFactorMeters
         this[SESSION_ACTIVE] = s.sessionActive
         this[INTERRUPTED] = s.interrupted
         this[CHECKPOINT_WALL] = s.checkpointWallMillis
@@ -150,6 +170,7 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
         private val DISTANCE = doublePreferencesKey("distance_m")
         private val TOTAL_MILLIS = longPreferencesKey("total_ms")
         private val MOVING_MILLIS = longPreferencesKey("moving_ms")
+        private val FUEL_FACTOR_M = doublePreferencesKey("fuel_factor_m")
         private val COVERAGE_GAP = booleanPreferencesKey("coverage_gap")
         private val SESSION_ACTIVE = booleanPreferencesKey("session_active")
         private val INTERRUPTED = booleanPreferencesKey("interrupted")
@@ -167,6 +188,14 @@ class DataStoreStatsRepository(private val store: DataStore<Preferences>) : Stat
         private val PORTRAIT_Y = floatPreferencesKey("portrait_y")
         private val LANDSCAPE_X = floatPreferencesKey("landscape_x")
         private val LANDSCAPE_Y = floatPreferencesKey("landscape_y")
+        private val VEHICLE_YEAR = intPreferencesKey("vehicle_year")
+        private val VEHICLE_ENGINE = stringPreferencesKey("vehicle_engine")
+        private val FUEL_TYPE = stringPreferencesKey("fuel_type")
+        private val TRANSMISSION = stringPreferencesKey("transmission")
+        private val SHOW_FUEL_COST = booleanPreferencesKey("show_fuel_cost")
+        private val USE_CALIBRATION = booleanPreferencesKey("use_calibration")
+        private val CALIBRATION_JSON = stringPreferencesKey("calibration_json")
+        private val REFERENCE_JSON = stringPreferencesKey("reference_json")
         private val VEHICLE_MAKE = stringPreferencesKey("vehicle_make")
         private val VEHICLE_MODEL = stringPreferencesKey("vehicle_model")
         private val CONSUMPTION = doublePreferencesKey("consumption_l100")

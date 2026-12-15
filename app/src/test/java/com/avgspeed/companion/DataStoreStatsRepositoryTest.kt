@@ -82,6 +82,37 @@ class DataStoreStatsRepositoryTest {
     }
 
     @Test
+    fun `the 1_2 vehicle profile, reference and calibration history survive a restart`() {
+        val reference = com.avgspeed.companion.domain.ReferenceData(
+            provider = "fueleconomy.gov", vehicleId = "12345", label = "1995 Peugeot 505", year = 1995, make = "Peugeot",
+            model = "505", combinedLPer100Km = 10.7, cityLPer100Km = 12.4, highwayLPer100Km = 8.7,
+            fuelType = "Regular Gasoline", transmission = "Manual 5-spd", fetchedAtMillis = 123_456L,
+        )
+        val settings = AppSettings(
+            vehicleMake = "Peugeot", vehicleModel = "505", vehicleYear = 1995, vehicleEngine = "2.0 D",
+            fuelType = com.avgspeed.companion.domain.FuelType.DIESEL,
+            transmission = com.avgspeed.companion.domain.Transmission.MANUAL,
+            consumptionLPer100Km = null, showFuelCost = false, useCalibration = false,
+            calibration = listOf(
+                com.avgspeed.companion.domain.CalibrationEntry(1, 1000L, 500.0, 45.5, 8.5),
+                com.avgspeed.companion.domain.CalibrationEntry(2, 2000L, 640.0, 60.0, null),
+            ),
+            reference = reference,
+        )
+        val snapshot = MeasurementSnapshot(totals.copy(fuelFactorMeters = 1500.25), sessionActive = false, checkpointWallMillis = 5, revision = 1)
+        session { it.saveMeasurement(snapshot); it.saveSettings(settings) }
+        val loaded = session { it.load() }
+        assertEquals(settings, loaded.settings)
+        assertEquals(1500.25, loaded.measurement!!.totals.fuelFactorMeters, 0.0)
+        // Removing them is stored as removed.
+        session { it.saveSettings(settings.copy(reference = null, calibration = emptyList(), vehicleYear = null)) }
+        val cleared = session { it.load() }.settings
+        assertEquals(null, cleared.reference)
+        assertTrue(cleared.calibration.isEmpty())
+        assertEquals(null, cleared.vehicleYear)
+    }
+
+    @Test
     fun `a settings file without any vehicle loads with fuel off`() {
         session { it.saveSettings(AppSettings()) }
         val loaded = session { it.load() }.settings

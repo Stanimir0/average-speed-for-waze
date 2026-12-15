@@ -14,8 +14,8 @@ android {
         applicationId = "com.avgspeed.companion.m"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.M"
+        versionCode = 4
+        versionName = "1.2.M"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

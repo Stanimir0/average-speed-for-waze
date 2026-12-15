@@ -28,6 +28,13 @@ class CompanionApp : Application() {
     var locationSourceFactory: (Context) -> LocationSource = { FusedLocationSource(it) }
     var wazeDetectorFactory: (Context) -> WazeDetector = { UsageStatsWazeDetector(it) }
 
+    /** The external data source for the vehicle look-up; replaced by a fake in tests. */
+    var referenceProviderFactory: () -> com.avgspeed.companion.data.ReferenceProvider =
+        { com.avgspeed.companion.data.FuelEconomyGovProvider() }
+
+    /** Recent look-up results, so pressing Look up again does not repeat the request. */
+    val variantCache = HashMap<String, Pair<Long, List<com.avgspeed.companion.data.VehicleVariant>>>()
+
     var playServicesCheck: (Context) -> Boolean = Platform::hasPlayServices
 
     val controller: TrackingController by lazy {

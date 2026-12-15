@@ -9,7 +9,7 @@ import kotlin.math.exp
  * types in (their average consumption). Nothing is measured from the engine.
  */
 
-enum class FuelInputError { EMPTY, NOT_A_NUMBER, NOT_POSITIVE, TOO_LARGE, TOO_LONG, INVALID_TEXT }
+enum class FuelInputError { EMPTY, NOT_A_NUMBER, NOT_POSITIVE, TOO_LARGE, TOO_LONG, INVALID_TEXT, OUT_OF_RANGE }
 
 /** The outcome of checking one text field. */
 sealed interface FuelInput<out T> {
@@ -42,6 +42,9 @@ object FuelValidation {
     }
 
     fun parseConsumption(text: String) = parsePositive(text, MAX_CONSUMPTION_L_PER_100KM)
+
+    /** Any positive number up to [max]; used for refuelling entries. */
+    fun parseNumber(text: String, max: Double) = parsePositive(text, max)
 
     /** The price is optional: blank means "no price", which is valid. */
     fun parsePrice(text: String): FuelInput<Double?> {
@@ -114,6 +117,32 @@ data class FuelModelConfig(
     val maxFactor: Double = 2.2,
     /** Time constant of the smoothing; larger is calmer. */
     val smoothingSeconds: Double = 4.0,
+    /** Shorter smoothing used only to estimate acceleration. */
+    val accelSmoothingSeconds: Double = 2.0,
+    /** Changes of speed below this (m/s squared) are treated as GPS noise, not acceleration. */
+    val accelNoiseMps2: Double = 0.3,
+    val accelClampMps2: Double = 3.0,
+    /** Extra consumption per m/s squared of acceleration at 30 km/h (scaled with speed, 0.5x to 2x). */
+    val accelPenaltyPerMps2: Double = 0.10,
+    /** Consumption saved per m/s squared of braking (engine braking, fuel cut). */
+    val decelCreditPerMps2: Double = 0.04,
+    val accelAdjustMin: Double = -0.15,
+    val accelAdjustMax: Double = 0.60,
+    /** Stop-and-go: extra consumption per stop per km in urban driving, capped. */
+    val stopGoPerStopPerKm: Double = 0.04,
+    val stopGoMax: Double = 0.15,
+    /** Overall limits of the final factor. */
+    val totalMinFactor: Double = 0.6,
+    val totalMaxFactor: Double = 3.0,
+    /** Smoothing of the final factor, so the shown number never jumps. */
+    val factorSmoothingSeconds: Double = 3.0,
+    /** Time constant of the running average speed that classifies urban, extra-urban or motorway. */
+    val contextSeconds: Double = 60.0,
+    val urbanBelowKmh: Double = 40.0,
+    val motorwayFromKmh: Double = 90.0,
+    val urbanStopsPerKm: Double = 1.5,
+    /** The generic city / highway consumption ratio the curve above corresponds to. */
+    val genericCityHighwayRatio: Double = 1.25,
 )
 
 class SpeedConsumptionModel(private val config: FuelModelConfig = FuelModelConfig()) {
@@ -122,7 +151,18 @@ class SpeedConsumptionModel(private val config: FuelModelConfig = FuelModelConfi
         require(config.factors.zipWithNext().all { (a, b) -> a.first < b.first }) { "speeds must ascend" }
     }
 
-    fun factor(speedKmh: Double): Double {
+    /**
+     * Scale of the below-60 km/h part of the curve for a vehicle whose reference data says its city
+     * consumption is [cityHighwayRatio] times its highway consumption. 1.0 for the generic curve;
+     * limited to 0.5 to 2.0 so imperfect reference data cannot distort the curve.
+     */
+    fun urbanScale(cityHighwayRatio: Double?): Double {
+        if (cityHighwayRatio == null || !cityHighwayRatio.isFinite() || cityHighwayRatio <= 0.0) return 1.0
+        val generic = config.genericCityHighwayRatio
+        return ((cityHighwayRatio - 1.0) / (generic - 1.0)).coerceIn(0.5, 2.0)
+    }
+
+    fun factor(speedKmh: Double, urbanScale: Double = 1.0): Double {
         val table = config.factors
         val speed = speedKmh.coerceIn(0.0, config.maxSpeedKmh)
         val raw = when {
@@ -135,13 +175,18 @@ class SpeedConsumptionModel(private val config: FuelModelConfig = FuelModelConfi
                 y0 + (y1 - y0) * (speed - x0) / (x1 - x0)
             }
         }
-        return raw.coerceIn(config.minFactor, config.maxFactor)
+        val scaled = if (speed < REFERENCE_SPEED_KMH) 1.0 + (raw - 1.0) * urbanScale else raw
+        return scaled.coerceIn(config.minFactor, config.maxFactor)
     }
 
     /** Estimated current consumption, or null when the car is (nearly) standing still. */
-    fun litersPer100Km(baseline: Double, speedKmh: Double?): Double? {
+    fun litersPer100Km(baseline: Double, speedKmh: Double?, urbanScale: Double = 1.0): Double? {
         if (speedKmh == null || !speedKmh.isFinite() || speedKmh < config.minSpeedKmh) return null
-        return baseline * factor(speedKmh)
+        return baseline * factor(speedKmh, urbanScale)
+    }
+
+    private companion object {
+        const val REFERENCE_SPEED_KMH = 60.0
     }
 }
 

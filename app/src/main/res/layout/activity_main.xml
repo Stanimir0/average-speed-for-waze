@@ -360,124 +360,17 @@
             android:textAppearance="@style/Widget.Companion.Section" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/fuel_intro"
-            android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/vehicleMakeLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/vehicle_make">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vehicleMake"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/vehicleModelLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/vehicle_model">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vehicleModel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/vehicleConsumptionLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/vehicle_consumption">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vehicleConsumption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:digits="0123456789.,-" android:inputType="numberDecimal" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/vehiclePriceLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/vehicle_price">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vehiclePrice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:digits="0123456789.,-" android:inputType="numberDecimal" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <Button
-            android:id="@+id/saveVehicle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/vehicle_save" />
-
-        <TextView
             android:id="@+id/vehicleSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/fuelShow"
+        <Button
+            android:id="@+id/openVehicle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/fuel_show" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/fuelShowSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/fuel_show_speed" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/fuelShowNow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/fuel_show_now" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/fuelShowAverage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/fuel_show_average" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/fuelShowUsed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/fuel_show_used" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/fuel_note_model"
-            android:textAppearance="?attr/textAppearanceBodySmall" />
+            android:layout_marginTop="8dp"
+            android:text="@string/vehicle_open" />
 
         <TextView
             android:layout_width="match_parent"

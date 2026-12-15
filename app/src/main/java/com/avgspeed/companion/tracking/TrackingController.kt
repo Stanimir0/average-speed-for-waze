@@ -5,7 +5,9 @@ import com.avgspeed.companion.data.MeasurementSnapshot
 import com.avgspeed.companion.data.StatsRepository
 import com.avgspeed.companion.data.StoredRecord
 import com.avgspeed.companion.domain.AverageSpeedCalculator
-import com.avgspeed.companion.domain.SpeedSmoother
+import com.avgspeed.companion.domain.DrivingContext
+import com.avgspeed.companion.domain.FuelEngine
+import com.avgspeed.companion.domain.SpeedConsumptionModel
 import com.avgspeed.companion.domain.LocationSample
 import com.avgspeed.companion.domain.Totals
 import com.avgspeed.companion.domain.TrackingState
@@ -42,6 +44,9 @@ data class TrackingUiState(
     val problem: TrackingProblem? = null,
     /** Smoothed GPS speed in km/h; null without a live fix. */
     val liveSpeedKmh: Double? = null,
+    /** Current consumption relative to the baseline (1.0 = as the baseline), null without a speed. */
+    val fuelFactorNow: Double? = null,
+    val drivingContext: DrivingContext = DrivingContext.UNKNOWN,
 )
 
 /**
@@ -53,7 +58,7 @@ class TrackingController(
     private val clock: Clock,
     private val scope: CoroutineScope,
     private val calculator: AverageSpeedCalculator = AverageSpeedCalculator(),
-    private val speedSmoother: SpeedSmoother = SpeedSmoother(),
+    private val fuelEngine: FuelEngine = FuelEngine(),
 ) {
     private val mutableState = MutableStateFlow(TrackingUiState())
     val state: StateFlow<TrackingUiState> = mutableState.asStateFlow()
@@ -64,6 +69,7 @@ class TrackingController(
     private var lastSaveNanos = 0L
     private var subscription = 0
 
+    private val speedModel = SpeedConsumptionModel()
     private val current get() = mutableState.value
 
     suspend fun ensureLoaded() = loadMutex.withLock {
@@ -111,8 +117,13 @@ class TrackingController(
         if (!current.active || generation != subscription || !current.locationEnabled) return
         val before = calculator.totals
         for (sample in samples.sortedBy { it.elapsedNanos }) {
+            val distanceBefore = calculator.totals.distanceMeters
             calculator.onSample(sample, clock.elapsedNanos())
-            speedSmoother.update(calculator.currentSpeedMps, sample.elapsedNanos)
+            val added = calculator.totals.distanceMeters - distanceBefore
+            // Fuel estimation only reads what the calculator already decided; it changes nothing in it.
+            val urbanScale = speedModel.urbanScale(current.settings.reference?.cityHighwayRatio)
+            val weight = fuelEngine.onSample(calculator.currentSpeedMps, sample.elapsedNanos, added, urbanScale)
+            if (added > 0.0) calculator.addFuelFactorMeters(added * weight)
         }
         if (calculator.totals != before) dirty = true
         publish()
@@ -197,11 +208,15 @@ class TrackingController(
 
     private fun publish() {
         // No live baseline means no trustworthy speed: never show a stale one.
-        if (calculator.currentSpeedMps == null) speedSmoother.reset()
+        if (calculator.state == TrackingState.WAITING_FOR_FIX || calculator.state == TrackingState.GPS_UNAVAILABLE) {
+            fuelEngine.reset()
+        }
         mutableState.update {
             it.copy(
                 totals = calculator.totals,
-                liveSpeedKmh = speedSmoother.valueKmh,
+                liveSpeedKmh = fuelEngine.speedKmh,
+                fuelFactorNow = fuelEngine.factor,
+                drivingContext = fuelEngine.context,
                 trackingState = when {
                     !it.active -> TrackingState.STOPPED
                     !it.locationEnabled -> TrackingState.GPS_UNAVAILABLE
