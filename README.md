@@ -11,6 +11,10 @@ Not affiliated with or endorsed by Waze.
 > `com.avgspeed.companion.m`. It installs next to the standard app and adds an estimated fuel
 > consumption feature with a vehicle profile, optional FuelEconomy.gov reference data and calibration. See [docs/M_EDITION.md](docs/M_EDITION.md). The standard 1.1.0 release and
 > the `main` branch are unchanged.
+>
+> **[Download AverageSpeedCompanion-M-1.2.M-debug.apk](https://github.com/Stanimir0/average-speed-for-waze/releases/download/v1.2.M/AverageSpeedCompanion-M-1.2.M-debug.apk)**
+> ([release notes](https://github.com/Stanimir0/average-speed-for-waze/releases/tag/v1.2.M)).
+> A debug-signed test build; it works once the `v1.2.M` release is published with this file attached.
 
 - Android 8.0 (API 26) or newer, with Google Play services
 - English and Bulgarian
