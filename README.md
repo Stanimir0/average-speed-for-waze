@@ -10,8 +10,10 @@ Not affiliated with or endorsed by Waze.
 - English and Bulgarian
 - Offline: no internet permission, no accounts, no route history
 
-> Built from TRD v1.0. It has **not yet been tried on a physical phone or in a moving car**.
-> See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for what was and was not verified.
+> Built from TRD v1.0. The author has tried version 1.1.0 on a physical Android phone and reports that
+> it works. That check was informal: no measurement accuracy figures were recorded, and the
+> [test report](docs/TEST_REPORT.md) and [device checklist](docs/DEVICE_CHECKLIST.md) still describe
+> only the automated and emulator testing. Treat the speed as an estimate, not proof of legal speed.
 
 ## Install the APK
 
