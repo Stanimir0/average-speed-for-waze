@@ -12,7 +12,8 @@ Build PC: Windows 10, JDK 23, Gradle 8.14.3, AGP 8.9.3, Kotlin 2.1.21, compile/t
 | On-device test, Android 13 (API 33) emulator, fed-in positions | 1 passed; the opt-in live GPS test was skipped |
 | Manual run on the emulator with a stand-in `com.waze` app | Passed (details below) |
 | Measuring from the emulator's location provider | **Not verified**: it delivers one fixed point, so no distance |
-| Any physical phone, car, or the real Waze | **Not tested** |
+| Physical phone, informal check by the author | Reported to work. Phone model, Android version and what was checked were **not recorded** |
+| Recorded checklist results, accuracy against a trip meter, the real Waze, a moving car | **No results recorded** |
 
 ## Automated tests
 
@@ -52,7 +53,11 @@ Seen in screenshots and window dumps:
 Two problems showed up here and were fixed: a drag ended short of where the finger lifted, and a
 press-and-hold counted as a tap when the phone was busy.
 
-## Not verified - needs a physical phone
+## Not verified - no recorded results
+
+The author has since tried version 1.1.0 on a physical phone and reports that it works. Nothing
+from that check was written down, so the items below remain unverified on paper until the
+checklist is filled in.
 
 The real Waze (including its picture-in-picture and permission screens), GPS measurement from a
 real receiver, the 5 % distance target, long drives with the screen off, manufacturer battery

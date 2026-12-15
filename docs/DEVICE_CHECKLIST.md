@@ -1,6 +1,7 @@
 # Physical-device testing checklist
 
-None of these has been run yet. Fill in the result column; do not mark untried items as passed.
+The author reports an informal check of version 1.1.0 on a phone that worked, but none of these
+items has a recorded result yet. Fill in the result column; do not mark untried items as passed.
 Never operate the phone while driving: a passenger does that, or check the values after stopping.
 
 **Device:** ____________  **Android / skin:** ____________  **APK:** 1.1.0 debug  **Date:** ______

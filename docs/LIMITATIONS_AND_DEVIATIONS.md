@@ -5,8 +5,8 @@
 | TRD | Deviation | Reason |
 |---|---|---|
 | §13, §9 | All milestones were built in one pass; the M0 overlay/service feasibility check on a phone was **not** done first, and milestones were not committed separately (no Git repository was created). | The project owner asked for a single uninterrupted workflow. |
-| §8, §10 | Integration tests run on the JVM with Robolectric. The instrumentation suite is a single smoke test. | No physical phone; this PC has no hardware virtualization. |
-| §8 device matrix | No physical device, no field checks, no API 26 emulator. | Not available. |
+| §8, §10 | Integration tests run on the JVM with Robolectric. The instrumentation suite is a single smoke test. | No physical phone was available while building; this PC has no hardware virtualization. An informal phone check followed (see the test report). |
+| §8 device matrix | No recorded field checks, one informal phone check, no API 26 emulator. | Not available while building. |
 | §1.2 | compileSdk/targetSdk 35. | Newest platform installed on the build PC. Check Play's current requirement before publishing. |
 | §3.3 | With automatic mode working, **Show** only takes back a **Hide**; it no longer puts the widget over other apps. **Hide** lasts until Waze is next opened, not for the whole session. | Version 1.1 requirement: the widget is completely hidden outside Waze and returns without any action. |
 | widget gestures | A tap minimizes (it used to open the menu), the menu moved to press-and-hold, and dragging no longer needs a long press. | Version 1.1 requirement. |
